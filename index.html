@@ -130,7 +130,7 @@ body.ready,body.ready #app{background:var(--berry)}
 .bar{flex:1;height:8px;border-radius:4px;background:rgba(255,255,255,.15);overflow:hidden}.bar i{display:block;height:100%;background:var(--bl);border-radius:4px}
 .chips{display:flex}.chips span{flex:1;text-align:center;background:rgba(255,255,255,.1);border-radius:10px;padding:8px 2px;font-weight:600;font-size:15px}.chips span+span{margin-left:8px}
 .ctr{text-align:center}
-.lt{font-size:15px}.lt td{border:0;padding:4px 2px;text-align:center;font-weight:600}.lt td:first-child{text-align:left;font-weight:400;color:var(--bl);font-size:13px}
+.lt{font-size:15px;table-layout:fixed}.lt td:first-child{width:54px}.lt td.e{color:var(--bl)}.lt td{border:0;padding:4px 2px;text-align:center;font-weight:600}.lt td:first-child{text-align:left;font-weight:400;color:var(--bl);font-size:13px}
 .lt .now{background:#fff;color:var(--hd);border-radius:8px}
 .stp{display:flex;align-items:center;margin:0 0 6px}
 .stp button{flex:none;width:62px;height:62px;border-radius:50%;background:rgba(255,255,255,.14);color:#fff;font-size:30px;font-weight:400;padding:0}
@@ -376,6 +376,11 @@ body.gym details summary{color:var(--bl);font-size:14px;padding:6px 0}
         '<span class="nm">' + esc(nx.name) + '</span><span class="sub">' + esc(wtName(nx.wt) || 'Training') + ' · ' + nx.ex.length + (nx.ex.length === 1 ? ' exercise' : ' exercises') + (m ? ' · ~' + m + ' min' : '') + '</span>' +
         '<span class="hint">Tap to start</span></button>';
     } else h += '<div class="card mute">No trainings yet. Add one under Setup first.</div>';
+    if (db.tr.length) {
+      h += '<details style="margin:6px 0 4px"><summary class="mute" style="padding:8px 0">Another training or a different start time</summary><div class="card"><label>Training</label><select id="trSel">';
+      for (i = 0; i < db.tr.length; i++) h += '<option value="' + db.tr[i].id + '"' + (nx && nx.id === db.tr[i].id ? ' selected' : '') + '>' + esc(db.tr[i].name) + '</option>';
+      h += '</select><label>Start date and time</label><input type="datetime-local" id="trStart" value="' + inputTime(Date.now()) + '"><button class="full" data-a="startSes">Start training</button></div></details>';
+    }
     for (i = 0; i < db.wt.length; i++) if (!bm || db.wt[i].id !== bm.id) oth += '<button data-a="pickOther" data-id="' + db.wt[i].id + '"' + (db.wt[i].id === owSel ? ' class="on"' : '') + '><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + ICO[wtIcon(db.wt[i].name)] + '</svg>' + esc(db.wt[i].name) + '</button>';
     if (oth) h += '<div class="tt">' + oth + (oth.split('<button').length % 3 === 0 ? '<span style="width:31.5%"></span>' : '') + '</div>';
     if (ty) {
@@ -385,12 +390,12 @@ body.gym details summary{color:var(--bl);font-size:14px;padding:6px 0}
         '<button class="full" data-a="addOther">Save workout</button><button class="full sec" data-a="clearOther">Cancel</button></div>';
     }
     h += '<button class="addt" data-a="newWt">+ Add a workout type</button>';
-    if (db.tr.length) {
-      h += '<details style="margin:6px 0 4px"><summary class="mute" style="padding:8px 0">Another training or a different start time</summary><div class="card"><label>Training</label><select id="trSel">';
-      for (i = 0; i < db.tr.length; i++) h += '<option value="' + db.tr[i].id + '"' + (nx && nx.id === db.tr[i].id ? ' selected' : '') + '>' + esc(db.tr[i].name) + '</option>';
-      h += '</select><label>Start date and time</label><input type="datetime-local" id="trStart" value="' + inputTime(Date.now()) + '"><button class="full" data-a="startSes">Start training</button></div></details>';
-    }
     return h;
+  }
+  // Today / Yesterday / weekday within the last week, else the date; always with the time
+  function whenTxt(t) {
+    var a = new Date(t), n = new Date(), d = Math.round((new Date(n.getFullYear(), n.getMonth(), n.getDate()) - new Date(a.getFullYear(), a.getMonth(), a.getDate())) / 86400000);
+    return (d === 0 ? 'Today' : d === 1 ? 'Yesterday' : d > 1 && d < 7 ? DAYS[a.getDay()] : a.getDate() + ' ' + MONS[a.getMonth()] + ' ' + a.getFullYear()) + ' \u00b7 ' + pad2(a.getHours()) + ':' + pad2(a.getMinutes());
   }
   function actHtml() {
     var items = [], i, n, cap, x, h;
@@ -404,12 +409,12 @@ body.gym details summary{color:var(--bl);font-size:14px;padding:6px 0}
       if (items[i].s) {
         x = items[i].s;
         var mins = Math.round((x.end - x.start) / 60000);
-        h += '<div class="card row"><div><b>' + esc(x.name) + '</b><div class="mute">' + (x.wtName ? esc(x.wtName) + ' \u00b7 ' : '') + fmtDate(x.start) + (mins > 0 ? ' \u00b7 ' + mins + ' min' : '') + '</div>' +
+        h += '<div class="card row"><div><b>' + esc(x.name) + '</b><div class="mute">' + (x.wtName && !isBM(x) ? esc(x.wtName) + ' \u00b7 ' : '') + whenTxt(x.start) + (mins > 0 ? ' \u00b7 ' + mins + ' min' : '') + '</div>' +
           (x.warmups && x.warmups.length ? '<div class="mute">Warm-up: ' + esc(warmText(x.warmups)) + '</div>' : '') + '</div>' +
           (isBM(x) ? '<button class="sec" data-a="openSum" data-id="' + x.id + '">Overview</button>' : '') + '</div>';
       } else {
         x = items[i].o;
-        h += '<div class="card row"><div><b>' + esc(x.name) + '</b><div class="mute">' + fmtDate(x.start) + (x.km ? ' \u00b7 ' + x.km + ' km' : '') + (x.min ? ' \u00b7 ' + x.min + ' min' : '') + '</div></div>' +
+        h += '<div class="card row"><div><b>' + esc(x.name) + '</b><div class="mute">' + whenTxt(x.start) + (x.min ? ' \u00b7 ' + x.min + ' min' : '') + (x.km ? ' \u00b7 ' + x.km + ' km' : '') + '</div></div>' +
           '<button class="del" data-a="delOther" data-id="' + x.id + '">\u2715</button></div>';
       }
     }
@@ -652,6 +657,7 @@ body.gym details summary{color:var(--bl);font-size:14px;padding:6px 0}
       set.l = l;
       if (!isNaN(wl) && wl !== w) set.wl = wl;
     }
+    if (pre && pre.el != null) set.t -= pre.el; // edited set: rest continues where it was
     run.sets.push(set);
   }
   function setTxt(x) {
@@ -712,7 +718,7 @@ body.gym details summary{color:var(--bl);font-size:14px;padding:6px 0}
     for (i = 0; i < db.wu.length; i++) if (/run/i.test(db.wu[i].name)) run = db.wu[i];
     sel = wuSel || (lw && byId(db.wu, lw.wu) ? lw.wu : run ? run.id : (db.wu[0] ? db.wu[0].id : ''));
     ty = byId(db.wu, sel); w = sel ? lastWarm(s, sel) : null;
-    var h = gnav(s, '<button class="pill" data-a="cancelSes">Cancel training</button>') +
+    var h = gnav(s, '<span><button class="pill" data-a="cancelSes">Cancel</button> <button class="pill" data-a="finishSes">Finish</button></span>') +
       '<div class="ringrow">' + ringSvg(0, st.total) + '<div><b style="font-size:17px">Ready when you are</b><div class="mute">' + st.total + ' stations' + (m ? ' · about ' + m + ' min' : '') + '</div></div></div>' +
       '<div class="gcard hi"><div class="row"><span class="lbl">Up next · Warm-up</span><button class="ulink" data-a="skipWarm">Skip warm-up</button></div>' +
       '<div class="row" style="margin:6px 0 10px"><b style="font-size:24px;flex:1">' + esc(ty ? ty.name : 'Warm-up') + '</b>' + '<input type="hidden" id="wuCur" value="' + esc(sel) + '">' + typeSel('wuType', db.wu, '').replace('<select id="wuType"', '<select id="wuType" class="gsel" aria-label="Change type"').replace('Select…', 'Change type') + '</div>' +
@@ -728,7 +734,7 @@ body.gym details summary{color:var(--bl);font-size:14px;padding:6px 0}
     if ((s.warmups && s.warmups.length)) li += '<li>Warm-up</li>'; else li += '<li style="opacity:.6">Warm-up skipped</li>';
     for (i = 0; i < s.runs.length; i++) if (s.runs[i].sets.length && st.done[s.runs[i].eid] === s.runs[i]) li += '<li>' + esc(s.runs[i].name) + '</li>';
     for (i = s.runs.length - 1; i >= 0; i--) if (s.runs[i].sets.length) { lr = s.runs[i]; break; }
-    h = gnav(s, lr || (s.warmups && s.warmups.length) ? '<button class="pill" data-a="finishSes">Finish</button>' : '<button class="pill" data-a="cancelSes">Cancel training</button>') + '<div class="ringrow">' + ringSvg(st.n, st.total) + '<ul>' + li + '</ul></div>';
+    h = gnav(s, '<span><button class="pill" data-a="cancelSes">Cancel</button> <button class="pill" data-a="finishSes">Finish</button></span>') + '<div class="ringrow">' + ringSvg(st.n, st.total) + '<ul>' + li + '</ul></div>';
     if (lr) {
       el = (Date.now() - lr.sets[lr.sets.length - 1].t) / 1000;
       if (el < 600) h += '<div class="rest"><span class="lbl">Rest</span><b id="prt">' + mmss(el) + '</b><div class="bar"><i id="prb" style="width:' + Math.min(100, el / (lr.rest || 90) * 100) + '%"></i></div><span class="mute" style="font-size:12px;margin-left:10px">aim ' + mmss(lr.rest || 90) + '</span></div>';
@@ -779,10 +785,10 @@ body.gym details summary{color:var(--bl);font-size:14px;padding:6px 0}
     h = '<div class="row" style="margin-bottom:10px"><button class="lnk" data-a="cancelSet" aria-label="Close" style="font-size:22px;padding:4px 8px">✕</button><b>Set ' + (n + 1) + (R ? ' of ' + R : '') + '</b><span style="width:40px"></span></div>' +
       '<div class="ctr"><b style="font-size:28px;display:block">' + esc(run.name) + '</b><div class="mute" style="font-size:14px">' + (rec(run) ? 'Target ' + esc(rec(run)) : '') + (lower ? (rec(run) ? ' · ' : '') + '↓ lower = stronger' : '') + '</div></div>';
     if (prev || n) {
-      cols = Math.max(prev ? prev.length : 0, n + 1);
-      h += '<div class="gcard" style="margin-top:14px;padding:12px 14px">' + (prev ? '<div class="lbl">Last time · ' + dLbl(prevStart(pr)) + '</div>' : '<div class="lbl">Today</div>') + '<table class="lt">';
+      cols = Math.max(prev ? prev.length : 0, n + 1, R || 3);
+      h += '<div class="gcard" style="margin-top:14px;padding:12px 14px">' + (prev ? '<div class="lbl">Last time · ' + dLbl(prevStart(pr)) + '</div>' : '') + '<table class="lt">';
       if (prev) { h += '<tr><td>Last</td>'; for (i = 0; i < cols; i++) h += '<td>' + (prev[i] ? esc(setTxt(prev[i])) : '') + '</td>'; h += '</tr>'; }
-      h += '<tr><td>Today</td>'; for (i = 0; i < cols; i++) h += '<td' + (i === n - 1 ? ' class="now"' : '') + '>' + (run.sets[i] ? esc(setTxt(run.sets[i])) : '–') + '</td>'; h += '</tr></table></div>';
+      h += '<tr><td>Today</td>'; for (i = 0; i < cols; i++) h += '<td' + (i === n - 1 ? ' class="now"' : run.sets[i] ? '' : ' class="e"') + '>' + (run.sets[i] ? esc(setTxt(run.sets[i])) : '–') + '</td>'; h += '</tr></table></div>';
     }
     h += '<div style="margin-top:16px">' + stepper('w', lower ? 'kg · lower is better' : (run.sides ? 'kg (right)' : 'kg'), x.w, 2.5);
     if (run.sides) h += '<div class="row" style="margin:-2px 0 10px"><span class="mute" style="flex:1">Left kg, if different</span><input id="wl" type="text" inputmode="decimal" autocomplete="off" style="width:90px;background:rgba(255,255,255,.1);border:0;color:#fff" value="' + (x.wl != null && x.wl !== x.w ? x.wl : '') + '"></div>';
@@ -1000,7 +1006,7 @@ body.gym details summary{color:var(--bl);font-size:14px;padding:6px 0}
     clearOther: function () { owSel = ''; },
     newWt: function () { var n = trim(prompt('Name of the new workout type') || ''); if (!n) return false; var id = uid(); db.wt.push({ id: id, name: n }); owSel = id; },
     ack: function () { var r = activeRun(activeSes()); if (r) r.ack = r.sets.length; },
-    editLast: function () { var r = activeRun(activeSes()); pre = r.sets.pop(); r.ack = r.sets.length; },
+    editLast: function () { var r = activeRun(activeSes()); pre = r.sets.pop(); pre.el = Date.now() - pre.t; r.ack = r.sets.length; },
     step: function (el) {
       var inp = $(el.getAttribute('data-f')), d = parseFloat(el.getAttribute('data-d')), v = num(inp.value);
       inp.value = String(Math.max(0, Math.round(((isNaN(v) ? 0 : v) + d) * 100) / 100));
