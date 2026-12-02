@@ -99,6 +99,7 @@ input::-webkit-inner-spin-button,input::-webkit-outer-spin-button{-webkit-appear
 .hsel{background:transparent;border:0;color:#fff;font-size:18px;font-weight:700;padding:2px 0;-webkit-appearance:none;border-radius:0}
 .hsel option{color:#2B1631}
 .ovsel{position:absolute;left:0;top:0;width:100%;height:100%;opacity:0;-webkit-appearance:none}
+.early{display:block;width:100%;margin-top:22px;background:transparent;color:var(--bl);border:1.5px solid rgba(233,166,196,.35);border-radius:14px;padding:13px;font-weight:600}
 /* gym mode (dark plum training screens) */
 body.gym,body.gym #app{background:var(--hd);color:#fff}
 html.gymh{background:var(--hd)}
@@ -727,7 +728,7 @@ body.gym details summary{color:var(--bl);font-size:14px;padding:6px 0}
     for (i = 0; i < db.wu.length; i++) if (/run/i.test(db.wu[i].name)) run = db.wu[i];
     sel = wuSel || (lw && byId(db.wu, lw.wu) ? lw.wu : run ? run.id : (db.wu[0] ? db.wu[0].id : ''));
     ty = byId(db.wu, sel); w = sel ? lastWarm(s, sel) : null;
-    var h = gnav(s, '<span><button class="pill" data-a="cancelSes">Cancel</button> <button class="pill" data-a="finishSes">Finish</button></span>') +
+    var h = gnav(s, '<button class="ibtn" data-a="cancelSes" aria-label="Cancel training">\u2715</button>') +
       '<div class="ringrow">' + ringSvg(0, st.total) + '<div><b style="font-size:17px">Ready when you are</b><div class="mute">' + st.total + ' stations' + (m ? ' · about ' + m + ' min' : '') + '</div></div></div>' +
       '<div class="gcard hi"><div class="row"><span class="lbl">Up next · Warm-up</span><span class="row"><span class="ibtn" style="position:relative">' + PEN + typeSel('wuType', db.wu, '').replace('<select id="wuType"', '<select id="wuType" class="ovsel" aria-label="Change warm-up type"') + '</span><button class="ibtn" data-a="skipWarm" aria-label="Skip warm-up">\u2715</button></span></div>' +
       '<div class="row" style="margin:6px 0 10px"><b style="font-size:24px;flex:1">' + esc(ty ? ty.name : 'Warm-up') + '</b><input type="hidden" id="wuCur" value="' + esc(sel) + '"></div>' +
@@ -735,7 +736,7 @@ body.gym details summary{color:var(--bl);font-size:14px;padding:6px 0}
       '<label class="wbox"><span class="lbl">Distance (km)</span><input id="wuKm" inputmode="decimal" autocomplete="off" value="' + (w && w.km ? w.km : '') + '" placeholder="optional"></label></div>' +
       '<div class="mute" style="font-size:12px;margin-top:6px">' + (w ? 'Filled in from last time · tap a value to change it' : 'Tap a value to enter it') + '</div>' +
       '<button class="wbtn" data-a="addWarm">Log warm-up</button></div>' +
-      '<div class="lbl" style="margin:0 4px 8px">Unlocks after warm-up · your usual order</div>' + tilesHtml(st.open, st, true);
+      '<div class="lbl" style="margin:0 4px 8px">Unlocks after warm-up · your usual order</div>' + tilesHtml(st.open, st, true) + (st.open.length ? '<button class="early" data-a="finishSes">Finish training early</button>' : '');
     return h;
   }
   function pickView(s) {
@@ -743,7 +744,7 @@ body.gym details summary{color:var(--bl);font-size:14px;padding:6px 0}
     if ((s.warmups && s.warmups.length)) li += '<li>Warm-up</li>'; else li += '<li style="opacity:.6">Warm-up skipped</li>';
     for (i = 0; i < s.runs.length; i++) if (s.runs[i].sets.length && st.done[s.runs[i].eid] === s.runs[i]) li += '<li>' + esc(s.runs[i].name) + '</li>';
     for (i = s.runs.length - 1; i >= 0; i--) if (s.runs[i].sets.length) { lr = s.runs[i]; break; }
-    h = gnav(s, '<span><button class="pill" data-a="cancelSes">Cancel</button> <button class="pill" data-a="finishSes">Finish</button></span>') + '<div class="ringrow">' + ringSvg(st.n, st.total) + '<ul>' + li + '</ul></div>';
+    h = gnav(s, '<button class="ibtn" data-a="cancelSes" aria-label="Cancel training">\u2715</button>') + '<div class="ringrow">' + ringSvg(st.n, st.total) + '<ul>' + li + '</ul></div>';
     if (lr) {
       el = (Date.now() - lr.sets[lr.sets.length - 1].t) / 1000;
       if (el < 600) h += '<div class="rest"><span class="lbl">Rest</span><b id="prt">' + mmss(el) + '</b><div class="bar"><i id="prb" style="width:' + Math.min(100, el / (lr.rest || 90) * 100) + '%"></i></div><span class="mute" style="font-size:12px;margin-left:10px">aim ' + mmss(lr.rest || 90) + '</span></div>';
@@ -773,7 +774,7 @@ body.gym details summary{color:var(--bl);font-size:14px;padding:6px 0}
     for (i = 0; i < (s.warmups || []).length; i++) r += '<div class="row" style="padding:6px 0"><span>Warm-up · ' + esc(warmLine(s.warmups[i])) + '</span><button class="lnk" data-a="delWarm" data-id="' + s.warmups[i].id + '">✕</button></div>';
     for (i = 0; i < s.runs.length; i++) if (s.runs[i].sets.length) r += '<div class="row" style="padding:6px 0"><span>' + esc(s.runs[i].name) + ' · ' + esc(setsText(s.runs[i].sets)) + '</span><button class="lnk" data-a="delRun" data-id="' + s.runs[i].id + '">✕</button></div>';
     if (r) h += '<details><summary>Edit what you did</summary>' + r + '</details>';
-    return h;
+    return h + (st.open.length ? '<button class="early" data-a="finishSes">Finish training early</button>' : '');
   }
   function prevStart(run) { for (var i = db.ses.length - 1; i >= 0; i--) if (db.ses[i].runs.indexOf(run) >= 0) return db.ses[i].start; return run.start || Date.now(); }
   function rounds(run) { return firstNum(run.rounds) || 0; }
