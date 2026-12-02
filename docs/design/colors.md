@@ -2,7 +2,7 @@
 
 The single source of truth for GetBulky's colours. Update this file whenever the palette changes.
 
-- **Status:** approved by Berta on 2 December 2026. It's applied to the Sketch Color Variables (`GetBulky/*`) but **not yet in `index.html`**.
+- **Status:** approved by Berta on 2 December 2026, including the contrast fixes. It's applied to the Sketch Color Variables (`GetBulky/*`) but **not yet in `index.html`**.
 - **Sketch:** the "GetBulky" document. The page "Editable screens" uses these variables.
 
 ![Palette](palette.svg)
@@ -13,7 +13,7 @@ The single source of truth for GetBulky's colours. Update this file whenever the
 |---|---|---|---|
 | Primary (Plum) | `#6B2D7B` | Buttons, links, running timer, active tab | `GetBulky/Primary` |
 | Primary dark | `#4A1D56` | Header, pressed states | `GetBulky/Primary dark` |
-| Secondary (Berry) | `#D63A7E` | Highlights | `GetBulky/Secondary` |
+| Secondary (Berry) | `#D5367B` | Highlights | `GetBulky/Secondary` |
 | Accent (Bordeaux) | `#7A1E3A` | Main muscles in the body diagram | `GetBulky/Accent` |
 | Blush | `#E9A6C4` | Helper muscles in the body diagram | `GetBulky/Blush` |
 
@@ -24,17 +24,17 @@ The single source of truth for GetBulky's colours. Update this file whenever the
 | Background | `#FBF5F8` | Page background, inputs | `GetBulky/Background` |
 | Card | `#FFFFFF` | Cards, tab bar | `GetBulky/Card` |
 | Line | `#EADCE6` | Borders, dividers, untrained muscles | `GetBulky/Line` |
-| Muted | `#8A7690` | Secondary text, labels, idle timer | `GetBulky/Muted` |
+| Muted | `#7E6B84` | Secondary text, labels, idle timer | `GetBulky/Muted` |
 | Ink | `#2B1631` | Main text | `GetBulky/Ink` |
 
 ## Status
 
 | Name | Hex | Used for | Tint | Sketch variable |
 |---|---|---|---|---|
-| Success (Berry) | `#D63A7E` | Records, "Set logged" toast, break-over timer (shown with ✓) | `#FCE4EF` | `GetBulky/Success`, `GetBulky/Tint/Success` |
-| Warning (Apricot) | `#E8875F` | Stalls, missed targets | `#FDEBE3` | `GetBulky/Warning`, `GetBulky/Tint/Warning` |
+| Success (Berry) | `#D5367B` | Records, "Set logged" toast, break-over timer (shown with ✓) | `#FCE4EF` | `GetBulky/Success`, `GetBulky/Tint/Success` |
+| Warning (Apricot) | `#E8875F` | Stalls, missed targets. Text on it is Ink, never white. | `#FDEBE3` | `GetBulky/Warning`, `GetBulky/Tint/Warning` |
 | Error (Crimson) | `#A3123A` | Errors | `#F8DDE4` | `GetBulky/Error`, `GetBulky/Tint/Error` |
-| Info (Lavender) | `#8C7BB8` | Information | `#EDE8F6` | `GetBulky/Info`, `GetBulky/Tint/Info` |
+| Info (Lavender) | `#8C7BB8` | Information. Text on it is Ink, never white. | `#EDE8F6` | `GetBulky/Info`, `GetBulky/Tint/Info` |
 
 ## Contrast (WCAG AA)
 
@@ -46,24 +46,20 @@ Normal text needs 4.5:1. Large text (the 56 px bold timer) needs 3:1.
 | White on Primary dark (header) | 13.11 | ✅ Pass |
 | White on Accent | 10.12 | ✅ Pass |
 | White on Error | 7.76 | ✅ Pass |
+| White on Success ("Set logged" toast) | 4.52 | ✅ Pass |
 | Ink on Background | 15.47 | ✅ Pass |
+| Muted text on Card | 4.86 | ✅ Pass |
+| Muted text on Background | 4.51 | ✅ Pass |
+| Ink on Warning | 6.39 | ✅ Pass |
+| Ink on Info | 4.47 | ✅ Pass for large or bold text only, so use Info mainly for icons and borders |
 | Primary timer on Card (large) | 9.18 | ✅ Pass |
-| Success timer on Card (large) | 4.41 | ✅ Pass |
-| Muted timer on Card (large) | 4.14 | ✅ Pass |
-| White on Success ("Set logged" toast) | 4.41 | ❌ Fail |
-| Muted text on Card | 4.14 | ❌ Fail |
-| Muted text on Background | 3.85 | ❌ Fail |
-| White on Warning | 2.60 | ❌ Fail |
-| White on Info | 3.72 | ❌ Fail |
+| Success timer on Card (large) | 4.52 | ✅ Pass |
+| Muted timer on Card (large) | 4.86 | ✅ Pass |
 
-## Proposed fixes (not yet approved)
-
-| Change | From | To | Result |
-|---|---|---|---|
-| Success / Secondary (Berry) | `#D63A7E` | `#D5367B` | White text 4.52:1 |
-| Muted | `#8A7690` | `#7E6B84` | 4.51:1 on Background, higher on Card |
-| Text on Warning and Info | white | Ink `#2B1631` | Or use these colours only for icons and borders |
+**Rule:** never put white text on Warning (2.60:1) or Info (3.72:1).
 
 ## Change log
+
+- **2026-12-02:** Contrast fixes approved. Berry (Success and Secondary) changed from `#D63A7E` to `#D5367B`, Muted from `#8A7690` to `#7E6B84`, and text on Warning and Info is now Ink.
 
 - **2026-12-02:** Plum palette approved and applied in Sketch. It replaces the original blue palette (Accent `#2455d6`, Header `#1d3557`, Success `#1f8a4c`, Warning `#b45309`).
