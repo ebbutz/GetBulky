@@ -2,7 +2,7 @@
 
 The single source of truth for GetBulky's colours. Update this file whenever the palette changes.
 
-- **Status:** approved by Berta on 2 December 2026, including the contrast fixes. It's applied to the Sketch Color Variables (`GetBulky/*`) but **not yet in `index.html`**.
+- **Status:** approved by Berta on 2 December 2026, including the contrast fixes. It's applied to the Sketch Color Variables (`GetBulky/*`) and to `index.html` (Gym mode redesign).
 - **Sketch:** the "GetBulky" document. The page "Editable screens" uses these variables.
 
 ![Palette](palette.svg)
