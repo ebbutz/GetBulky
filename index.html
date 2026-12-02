@@ -98,6 +98,8 @@ input::-webkit-inner-spin-button,input::-webkit-outer-spin-button{-webkit-appear
 .hpen{position:absolute;right:14px;bottom:14px}
 .hsel{background:transparent;border:0;color:#fff;font-size:18px;font-weight:700;padding:2px 0;-webkit-appearance:none;border-radius:0}
 .hsel option{color:#2B1631}
+.hsel[type=datetime-local]{color-scheme:dark;cursor:pointer}
+input[type=datetime-local]{cursor:pointer}
 .ovsel{position:absolute;left:0;top:0;width:100%;height:100%;opacity:0;-webkit-appearance:none}
 .early{display:block;width:100%;margin-top:22px;background:transparent;color:var(--bl);border:1.5px solid rgba(233,166,196,.35);border-radius:14px;padding:13px;font-weight:600}
 /* gym mode (dark plum training screens) */
@@ -1106,6 +1108,8 @@ body.gym details summary{color:var(--bl);font-size:14px;padding:6px 0}
     },
     discard: function () { importMsg = ''; return true; }
   };
+  // open the calendar on any tap of a date field (desktop browsers otherwise only open it from the small icon)
+  document.addEventListener('click', function (e) { var t = e.target; if (t && t.type === 'datetime-local' && t.showPicker) { try { t.showPicker(); } catch (x) {} } });
   document.addEventListener('click', function (e) {
     var el = e.target;
     while (el && el !== document && !el.getAttribute('data-a') && !el.getAttribute('data-tab')) el = el.parentNode;
