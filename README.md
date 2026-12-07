@@ -10,9 +10,16 @@ A small offline-capable web app to log gym trainings: training types, exercise t
 Open `index.html` in a browser, or run `python3 -m http.server` in this folder.
 
 ## Deploy on GitHub Pages (free)
-1. Push these files to a GitHub repository
-2. Settings > Pages > Source: "Deploy from a branch", branch `main`, folder `/ (root)`
-3. Open `https://<your-user>.github.io/<repo>/` on your phone, then Share > Add to Home Screen
+The workflow `.github/workflows/deploy.yml` publishes both branches to the `gh-pages` branch on every push:
+- `main` at `https://<your-user>.github.io/<repo>/` (the real app)
+- `staging` at `https://<your-user>.github.io/<repo>/staging/` (test copy, orange STAGING tag, own data)
+
+Setup once: Settings > Pages > Source: "Deploy from a branch", branch `gh-pages`, folder `/ (root)`.
+Open each URL on your phone, then Share > Add to Home Screen.
+
+## Workflow
+feature branch → PR into `staging` → test on the phone at `/staging/` → PR `staging` into `main`.
+Staging keeps its data under its own key (`gymlog.staging`); import a backup there to test with real data.
 
 ## Data model
 - `ex`: exercise types `{id, name, rest, sides}` (rest = break in seconds, sides = track left and right separately, lower = a lower weight is better (e.g. assisted pull-up), rounds and reps = recommended, as text like `3` and `8–12`)
