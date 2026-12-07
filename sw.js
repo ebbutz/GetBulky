@@ -1,4 +1,7 @@
 var CACHE = 'gymlog-v23';
+// main and /staging/ share one origin, so each only clears its own caches.
+var STG = self.location.pathname.indexOf('/staging/') > -1;
+if (STG) CACHE += '-staging';
 var FILES = ['./', 'index.html', 'manifest.webmanifest'];
 
 self.addEventListener('install', function (e) {
@@ -8,7 +11,7 @@ self.addEventListener('install', function (e) {
 
 self.addEventListener('activate', function (e) {
   e.waitUntil(caches.keys().then(function (keys) {
-    return Promise.all(keys.filter(function (k) { return k !== CACHE; }).map(function (k) { return caches.delete(k); }));
+    return Promise.all(keys.filter(function (k) { return k !== CACHE && (k.indexOf('-staging') > -1) === STG; }).map(function (k) { return caches.delete(k); }));
   }));
 });
 

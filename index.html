@@ -180,7 +180,17 @@ body.gym details summary{color:var(--bl);font-size:14px;padding:6px 0}
     [/squat/i, ['quads', 'glutes'], ['hams', 'abs', 'lowback']],
     [/curl/i, ['biceps'], ['forearms']]
   ];
-  var KEY = 'gymlog.v1', KEY_COPY = 'gymlog.lastcopy', tab = 'train', db = load(), timerId = null;
+  // Staging copy (/staging/) keeps its own data so tests never touch the real log.
+  var STG = location.pathname.indexOf('/staging/') > -1;
+  if (STG) {
+    document.title = 'GL Staging';
+    document.querySelector('meta[name=apple-mobile-web-app-title]').content = 'GL Staging';
+    var stgTag = document.createElement('div');
+    stgTag.textContent = 'STAGING';
+    stgTag.style.cssText = 'position:fixed;top:0;left:0;z-index:999;background:#E8875F;color:#2B1631;font:700 10px sans-serif;padding:2px 6px';
+    document.body.appendChild(stgTag);
+  }
+  var KEY = STG ? 'gymlog.staging' : 'gymlog.v1', KEY_COPY = STG ? 'gymlog.staging.lastcopy' : 'gymlog.lastcopy', tab = 'train', db = load(), timerId = null;
   var pg = { ex: 'all', metric: 'top', range: '5' };
 
   function seed() {
