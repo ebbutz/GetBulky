@@ -356,7 +356,7 @@ body.gym details summary{color:var(--bl);font-size:14px;padding:6px 0}
     }
     for (i = 0; i < (d.ex || []).length; i++) if (d.ex[i].lower === undefined && /^(assisted pull|incline push)/i.test(String(d.ex[i].name))) d.ex[i].lower = true;
     if (!d.mt) d.mt = [{ id: 'mt1', name: 'Impulse trainer' }, { id: 'mt2', name: 'Matrix cable column' }, { id: 'mt3', name: 'Matrix teal rig' }];
-    for (i = 0; i < (d.ex || []).length; i++) if (d.ex[i].mach === undefined && /rope|cable/i.test(String(d.ex[i].name))) d.ex[i].mach = true;
+    for (i = 0; i < (d.ex || []).length; i++) if (d.ex[i].mach === undefined && /rope|cable|pallof/i.test(String(d.ex[i].name))) d.ex[i].mach = true;
     if (!d.wt) d.wt = [{ id: 'wt1', name: 'Build muscle' }, { id: 'wt2', name: 'CrossFit' }, { id: 'wt3', name: 'HIIT' }];
     for (i = 0; i < d.wt.length; i++) if (String(d.wt[i].name).toLowerCase() === 'build muscle') bm = d.wt[i];
     for (i = 0; i < d.tr.length; i++) if (!d.tr[i].wt && bm) d.tr[i].wt = bm.id;
@@ -1119,7 +1119,7 @@ body.gym details summary{color:var(--bl);font-size:14px;padding:6px 0}
     },
     addEx: function () {
       var n = $('nxName').value.replace(/^\s+|\s+$/g, ''), r = parseInt($('nxRest').value, 10);
-      if (!n) { alert('Enter a name.'); return false; } db.ex.push({ id: uid(), name: n, mp: nxMp.slice(), ms: nxMs.slice(), rest: isNaN(r) ? 90 : r, sides: $('nxSides').checked, lower: $('nxLower').checked, mach: /rope|cable/i.test(n), rounds: $('nxRounds').value.replace(/^\s+|\s+$/g, ''), reps: $('nxReps').value.replace(/^\s+|\s+$/g, '') }); nxMp = []; nxMs = [];
+      if (!n) { alert('Enter a name.'); return false; } db.ex.push({ id: uid(), name: n, mp: nxMp.slice(), ms: nxMs.slice(), rest: isNaN(r) ? 90 : r, sides: $('nxSides').checked, lower: $('nxLower').checked, mach: /rope|cable|pallof/i.test(n), rounds: $('nxRounds').value.replace(/^\s+|\s+$/g, ''), reps: $('nxReps').value.replace(/^\s+|\s+$/g, '') }); nxMp = []; nxMs = [];
     },
     delEx: function (el) { if (!confirm('Delete this exercise type? Past logs stay.')) return false; var id = el.getAttribute('data-id'); db.ex = db.ex.filter(function (e) { return e.id !== id; }); },
     addTr: function () {
