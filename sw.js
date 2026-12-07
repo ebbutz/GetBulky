@@ -1,4 +1,4 @@
-var CACHE = 'gymlog-v22';
+var CACHE = 'gymlog-v23';
 var FILES = ['./', 'index.html', 'manifest.webmanifest'];
 
 self.addEventListener('install', function (e) {
