@@ -136,7 +136,7 @@ body.ready,body.ready #app{background:var(--berry)}
 .gsel{width:auto;flex:none;background:transparent;color:#fff;border:1.5px solid rgba(255,255,255,.4);border-radius:15px;padding:4px 12px;font-size:16px;font-weight:600;-webkit-appearance:none}
 .rest{display:flex;align-items:center;margin:0 0 14px}.rest b{font-size:22px;margin:0 14px;font-variant-numeric:tabular-nums}
 .bar{flex:1;height:8px;border-radius:4px;background:rgba(255,255,255,.15);overflow:hidden}.bar i{display:block;height:100%;background:var(--bl);border-radius:4px}
-.mts{margin:14px 0 0;text-align:center}.mtc{padding:8px 14px;border-radius:999px;background:rgba(255,255,255,.14);color:#fff;font-size:15px;margin:0 3px 6px}.mtc.on{background:#fff;color:var(--accent)}
+.mts{margin:12px 0 0;text-align:center}.mts select{color:#fff;padding-right:30px;background:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2712%27 height=%278%27%3E%3Cpath d=%27M1 1l5 5 5-5%27 fill=%27none%27 stroke=%27white%27 stroke-width=%272%27/%3E%3C/svg%3E") no-repeat right 12px center}.mts option{color:#2B1631}
 .chips{display:flex}.chips span{flex:1;text-align:center;background:rgba(255,255,255,.1);border-radius:10px;padding:8px 2px;font-weight:600;font-size:15px}.chips span+span{margin-left:8px}
 .ctr{text-align:center}
 .lt{font-size:15px;table-layout:fixed}.lt td:first-child{width:54px}.lt td.e{color:var(--bl)}.lt td{border:0;padding:4px 2px;text-align:center;font-weight:600}.lt td:first-child{text-align:left;font-weight:400;color:var(--bl);font-size:13px}
@@ -848,7 +848,7 @@ body.gym details summary{color:var(--bl);font-size:14px;padding:6px 0}
     x = pre || (n ? run.sets[n - 1] : prevRound(prev, n)) || { w: '', r: '' };
     h = '<div class="row" style="margin-bottom:10px"><button class="lnk" data-a="cancelSet" aria-label="Close" style="font-size:22px;padding:4px 8px">✕</button><b>Set ' + (n + 1) + (R ? ' of ' + R : '') + '</b><span style="width:40px"></span></div>' +
       sinceHtml(s, run) + '<div class="ctr"><b style="font-size:28px;display:block">' + esc(run.name) + '</b><div class="mute" style="font-size:14px">' + (rec(run) ? 'Target ' + esc(rec(run)) : '') + (lower ? (rec(run) ? ' · ' : '') + '↓ lower = stronger' : '') + (n && mtName(run.mt) ? ' · ' + esc(mtName(run.mt)) : '') + '</div></div>';
-    if (!n && isMach(run.eid)) { h += '<div class="mts">'; for (i = 0; i < db.mt.length; i++) h += '<button class="mtc' + (run.mt === db.mt[i].id ? ' on' : '') + '" data-a="pickMt" data-id="' + db.mt[i].id + '">' + esc(db.mt[i].name) + '</button>'; h += '</div>'; }
+    if (!n && isMach(run.eid)) { h += '<div class="mts"><select id="mtSel" class="gsel" aria-label="Machine">'; for (i = 0; i < db.mt.length; i++) h += '<option value="' + db.mt[i].id + '"' + (run.mt === db.mt[i].id ? ' selected' : '') + '>' + esc(db.mt[i].name) + '</option>'; h += '</select></div>'; }
     if (prev || n) {
       cols = Math.max(prev ? prev.length : 0, n + 1, R || 3);
       h += '<div class="gcard" style="margin-top:14px;padding:12px 14px">' + (prev ? '<div class="lbl">Last time · ' + dLbl(prevStart(pr)) + mtLbl(pr, run.mt) + '</div>' : '') + '<table class="lt">';
@@ -1152,7 +1152,6 @@ body.gym details summary{color:var(--bl);font-size:14px;padding:6px 0}
     lessAct: function () { actLimit = 3; },
     addMt: function () { var n = trim($('nmtName').value); if (!n) { alert('Enter a name.'); return false; } db.mt.push({ id: uid(), name: n }); },
     delMt: function (el) { if (!confirm('Delete this machine type? Past logs stay.')) return false; var id = el.getAttribute('data-id'); db.mt = db.mt.filter(function (x) { return x.id !== id; }); },
-    pickMt: function (el) { var r = activeRun(activeSes()); if (r && !r.sets.length) { r.mt = el.getAttribute('data-id'); pre = null; } },
     addWuType: function () { var n = trim($('nwuName').value); if (!n) { alert('Enter a name.'); return false; } db.wu.push({ id: uid(), name: n }); },
     addWt: function () { var n = trim($('nwtName').value); if (!n) { alert('Enter a name.'); return false; } db.wt.push({ id: uid(), name: n }); },
     delWt: function (el) { if (!confirm('Delete this workout type? Past entries stay.')) return false; var id = el.getAttribute('data-id'); db.wt = db.wt.filter(function (x) { return x.id !== id; }); },
@@ -1189,6 +1188,7 @@ body.gym details summary{color:var(--bl);font-size:14px;padding:6px 0}
       }
       render(); return;
     }
+    if (t.id === 'mtSel') { var mr = activeRun(activeSes()); if (mr && !mr.sets.length) { mr.mt = t.value; pre = null; save(); } render(); return; }
     if (t.id === 'wuType') { if (t.value) wuSel = t.value; render(); return; }
     if (sd) { var ex2 = byId(db.ex, sd); if (ex2) { ex2.sides = t.checked; save(); } return; }
     if (lw) { var ex4 = byId(db.ex, lw); if (ex4) { ex4.lower = t.checked; save(); } return; }
