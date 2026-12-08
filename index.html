@@ -114,6 +114,7 @@ body.gym .bd text{fill:var(--bl)}
 body.ready,body.ready #app{background:var(--berry)}
 
 .hck{display:flex;align-items:center;padding:7px 0;border-top:1px solid var(--line);font-size:15px;margin-top:6px}.hck span{width:22px;font-weight:700;color:var(--berry)}.hck b{flex:1;font-weight:600}.hck em{font-style:normal;color:var(--mute);font-size:13px}.hck.short span,.hck.miss span{color:var(--mute)}.hck.miss b{color:var(--mute)}
+.hib{display:flex;margin:10px 0 4px}.hib button{flex:1;background:var(--card);color:var(--acc);border:1.5px solid var(--acc);border-radius:14px;padding:12px 8px;font-size:17px;font-weight:700}.hib button+button{margin-left:10px}.hib small{display:block;font-size:12px;font-weight:400;color:var(--mute);margin-top:4px}.hib button.on{background:var(--acc);color:#fff}.hib button.on small{color:#fff}
 .hrd{display:grid;grid-template-columns:18px 1fr 1fr 1fr 30px;grid-gap:6px;align-items:center;margin-bottom:6px}.hrd.mute{font-size:12px;margin-bottom:2px}.hrd input{padding:8px 6px;text-align:center}.hrd .del{padding:6px 4px}
 body.ready .early{color:#fff;border-color:rgba(255,255,255,.5)}
 .lbl{font-size:12px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--bl)}
@@ -450,8 +451,7 @@ body.gym details summary{color:var(--bl);font-size:14px;padding:6px 0}
     if (oth) h += '<div class="tt">' + oth + (oth.split('<button').length % 3 === 0 ? '<span style="width:31.5%"></span>' : '') + '</div>';
     if (ty && hp) h += hpHtml();
     else if (ty && isHi(ty)) {
-      h += '<div class="card"><b>' + esc(ty.name) + '</b><div class="seg" style="margin:10px 0 4px"><button class="' + (hiMode === 'class' ? 'on' : '') + '" data-a="hiMode" data-m="class">Class</button><button class="' + (/solo/.test(hiMode) ? 'on' : '') + '" data-a="hiMode" data-m="solo">Solo</button></div>';
-      if (!hiMode) h += '<div class="mute" style="font-size:13px">Class = a trainer leads, you log it afterwards. Solo = your own intervals with the timer.</div>';
+      h += '<div class="card"><b>' + esc(ty.name) + '</b><div class="hib"><button class="' + (hiMode === 'class' ? 'on' : '') + '" data-a="hiMode" data-m="class">Class<small>trainer leads, log it afterwards</small></button><button class="' + (/solo/.test(hiMode) ? 'on' : '') + '" data-a="hiMode" data-m="solo">Solo<small>your own intervals with timer</small></button></div>';
       if (hiMode === 'solo') h += hiBtns(ty) + '<div class="ctr" style="margin-top:12px"><button class="ulink" data-a="hiMode" data-m="sololog" style="color:var(--acc)">Already done? Log it without the timer</button></div>';
       if (hiMode === 'class' || hiMode === 'sololog') h += '<label>Date and time</label><input type="datetime-local" id="owStart" value="' + inputTime(Date.now()) + '">' +
         '<div class="two"><div><label>Duration (min, optional)</label><input id="owMin" type="number" inputmode="numeric"></div><div><label>Rounds (optional)</label><input id="owRd" type="number" inputmode="numeric"></div></div>' +
@@ -949,7 +949,7 @@ body.gym details summary{color:var(--bl);font-size:14px;padding:6px 0}
   function isHi(ty) { return wtIcon(ty.name) === 'bolt'; }
   function hiTxt(x) {
     var t = (x.cls ? ' · class' : '') + (x.rounds ? ' · ' + x.rounds + (x.rounds === 1 ? ' round' : ' rounds') : '');
-    if (x.own && x.ws + x.bs > 0) t += ' · ' + Math.round(x.ws / (x.ws + x.bs) * 100) + '% on exercises';
+    if (x.own) t += (x.lg ? ' \u00b7 ' + hCount(x) : '') + ' \u00b7 work ' + mmss(x.ws) + ', rest ' + mmss(x.bs);
     return t;
   }
   // rounds with their own times; v1 plans had one work/rest/rr for all rounds
@@ -986,6 +986,7 @@ body.gym details summary{color:var(--bl);font-size:14px;padding:6px 0}
   }
   function hEnd(e) {
     var h = db.hl;
+    h.plan.ex.forEach(function (x) { if (db.hx.indexOf(x.n) < 0) db.hx.push(x.n); });
     db.oth.push({ id: h.id, wt: h.wt, name: h.name, start: h.start, min: Math.max(1, Math.round((e - h.start) / 60000)), own: 1, rounds: h.rounds, ws: Math.round(h.ws), bs: Math.round(h.bs), rw: h.rw || [], rb: h.rb || [], lg: h.lg || [], plan: h.plan });
     db.hl = null; needTop = true;
   }
@@ -1003,6 +1004,7 @@ body.gym details summary{color:var(--bl);font-size:14px;padding:6px 0}
     var q = hp.rd, h = '<div class="card"><b>Plan my own intervals</b><label>Exercises, in order (kg optional)</label>', i, j, o;
     for (i = 0; i < hp.ex.length; i++) {
       o = '<option value="">Pick exercise</option>';
+      db.hx.sort(function (a, b) { return a.toLowerCase() < b.toLowerCase() ? -1 : 1; });
       for (j = 0; j < db.hx.length; j++) o += '<option' + (db.hx[j] === hp.ex[i].n ? ' selected' : '') + '>' + esc(db.hx[j]) + '</option>';
       if (hp.ex[i].n && db.hx.indexOf(hp.ex[i].n) < 0) o += '<option selected>' + esc(hp.ex[i].n) + '</option>';
       h += '<div class="row" style="margin-bottom:6px"><select data-hpn="' + i + '" style="flex:1">' + o + '<option value="__new">+ New exercise…</option></select><input id="hpk' + i + '" type="text" inputmode="decimal" autocomplete="off" value="' + (hp.ex[i].w || '') + '" placeholder="kg" style="width:64px;margin-left:6px"><button class="del" data-a="hpDel" data-i="' + i + '" aria-label="Remove">✕</button></div>';
@@ -1023,7 +1025,7 @@ body.gym details summary{color:var(--bl);font-size:14px;padding:6px 0}
   function hoView(o) {
     var p = o.plan, q = rds(p), h = '<div class="hd"><div><b>HIIT overview</b><span>' + esc(o.name) + ' · ' + fmtDate(o.start) + '</span></div><button data-a="closeHo">Close</button></div>', i;
     h += '<div class="card"><div class="stats c2">' + statc('clock', o.min + ' min', 'Duration') + statc('layers', (o.rounds || 0) + ' of ' + q.length, 'Rounds') +
-      statc('bolt', mmss(o.ws), 'Work') + statc('clock', mmss(o.bs), 'Rest') + '</div>' + (o.ws + o.bs > 0 ? '<div class="mute" style="margin-top:10px">' + Math.round(o.ws / (o.ws + o.bs) * 100) + '% of the time on exercises</div>' : '') + '</div>';
+      statc('bolt', mmss(o.ws), 'Work') + statc('clock', mmss(o.bs), 'Rest') + '</div>' + (o.ws + o.bs > 0 ? '<div class="mute" style="margin-top:10px">Of the time you trained, ' + Math.round(o.ws / (o.ws + o.bs) * 100) + '% was work and ' + (100 - Math.round(o.ws / (o.ws + o.bs) * 100)) + '% rest.</div>' : '') + '</div>';
     if (o.lg) h += hoCheck(o);
     else {
       h += '<h2>Exercises</h2>';
@@ -1033,25 +1035,32 @@ body.gym details summary{color:var(--bl);font-size:14px;padding:6px 0}
     }
     return h + '<button class="full" data-a="hpAgain" data-id="' + o.id + '">Do this workout again</button><button class="full sec" data-a="closeHo">Close</button>';
   }
-  // plan vs actual from the phase log: an exercise counts as full time when at most 2 s (or 10%) short of its planned work
-  function hoCheck(o) {
-    var p = o.plan, q = rds(p), n = p.ex.length, got = {}, i, r, g, pw = 0, pb = 0, aw = 0, ab = 0, done = 0, shrt = 0, miss = 0, h = '', rows, rb, rp, st;
+  // per exercise and round: 'ok' = full time (at most 2 s or 10% short), 'short', 'miss'; from the phase log
+  function hStat(o) {
+    var p = o.plan, q = rds(p), got = {}, out = [], i, r, g;
     for (i = 0; i < o.lg.length; i++) { g = o.lg[i]; if (g[0] === 'w') got[g[2] + ':' + g[1]] = g[3]; }
+    for (r = 0; r < q.length; r++) { out.push([]); for (i = 0; i < p.ex.length; i++) { g = got[r + ':' + i]; out[r].push({ s: g, st: g == null ? 'miss' : g >= q[r].work - Math.min(2, q[r].work * 0.1) ? 'ok' : 'short' }); } }
+    return out;
+  }
+  function hCount(o) { var t = 0, d = 0; hStat(o).forEach(function (r) { r.forEach(function (x) { t++; if (x.st !== 'miss') d++; }); }); return d + ' of ' + t + ' exercises'; }
+  function hMark(st) { return st === 'ok' ? '✓' : st === 'short' ? '–' : '×'; }
+  function hoCheck(o) {
+    var p = o.plan, q = rds(p), n = p.ex.length, S = hStat(o), i, r, g, pw = 0, pb = 0, aw = 0, ab = 0, c = { ok: 0, short: 0, miss: 0 }, h = '', rows, rb, rp, x, same;
     for (r = 0; r < q.length; r++) {
-      rows = ''; rb = 0; rp = (n - 1) * (q[r].rest || 0) + (r < q.length - 1 ? q[r].rr || 0 : 0);
+      rows = ''; rb = 0; rp = (n - 1) * (q[r].rest || 0) + (r < q.length - 1 ? q[r].rr || 0 : 0); same = true;
       for (i = 0; i < o.lg.length; i++) { g = o.lg[i]; if (g[0] !== 'w' && (g[0] === 'R' ? g[2] - 1 : g[2]) === r) rb += g[3]; }
       for (i = 0; i < n; i++) {
-        g = got[r + ':' + i]; pw += q[r].work;
-        st = g == null ? 'miss' : g >= q[r].work - Math.min(2, q[r].work * 0.1) ? 'ok' : 'short';
-        if (st === 'ok') done++; else if (st === 'short') shrt++; else miss++;
-        if (g != null) aw += g;
-        rows += '<div class="hck ' + st + '"><span>' + (st === 'ok' ? '✓' : st === 'short' ? '–' : '×') + '</span><b>' + esc(p.ex[i].n) + (p.ex[i].w ? ' · ' + p.ex[i].w + ' kg' : '') + '</b><em>' + (g == null ? 'not done' : g + ' / ' + q[r].work + ' s') + '</em></div>';
+        x = S[r][i]; pw += q[r].work; c[x.st]++; if (x.s != null) aw += x.s;
+        if (x.st !== S[r][0].st || (x.st === 'short' && x.s !== S[r][0].s)) same = false;
+        rows += '<div class="hck ' + x.st + '"><span>' + hMark(x.st) + '</span><b>' + esc(p.ex[i].n) + (p.ex[i].w ? ' · ' + p.ex[i].w + ' kg' : '') + '</b><em>' + (x.s == null ? 'not done' : x.s + ' / ' + q[r].work + ' s') + '</em></div>';
       }
+      // a round where every exercise went the same way is one line
+      if (same && n > 1) { x = S[r][0]; rows = '<div class="hck ' + x.st + '"><span>' + hMark(x.st) + '</span><b>' + (x.st === 'ok' ? 'All ' + n + ' exercises, full ' + q[r].work + ' s' : x.st === 'miss' ? 'Not done' : 'All ' + n + ' exercises, ' + x.s + ' of ' + q[r].work + ' s') + '</b></div>'; }
       pb += rp; ab += rb;
-      h += '<div class="card"><div class="row"><b>Round ' + (r + 1) + '</b><span class="mute" style="font-size:13px">rest ' + rb + ' / ' + rp + ' s</span></div>' + rows + '</div>';
+      h += '<div class="card"><div class="row"><b>Round ' + (r + 1) + '</b><span class="mute" style="font-size:13px">' + (same && S[r][0].st === 'miss' ? '' : 'rest ' + rb + ' / ' + rp + ' s') + '</span></div>' + rows + '</div>';
     }
-    return '<div class="card"><b>' + (miss || shrt ? (o.rounds || 0) + ' of ' + q.length + ' rounds complete' : 'All ' + q.length + ' rounds, every exercise done') + '</b>' +
-      '<div class="mute" style="margin-top:6px">' + done + ' of ' + n * q.length + ' exercises full time' + (shrt ? ', ' + shrt + ' cut short' : '') + (miss ? ', ' + miss + ' not done' : '') + '</div>' +
+    return '<div class="card"><b>' + (c.miss || c.short ? (o.rounds || 0) + ' of ' + q.length + ' rounds complete' : 'All ' + q.length + ' rounds, every exercise done') + '</b>' +
+      '<div class="mute" style="margin-top:6px">' + c.ok + ' of ' + n * q.length + ' exercises full time' + (c.short ? ', ' + c.short + ' cut short' : '') + (c.miss ? ', ' + c.miss + ' not done' : '') + '</div>' +
       '<div class="mute">Work ' + mmss(aw) + ' of ' + mmss(pw) + ' planned (' + (pw ? Math.round(aw / pw * 100) : 0) + '%)</div>' +
       '<div class="mute">Rest ' + mmss(ab) + ' of ' + mmss(pb) + ' planned' + (ab < pb - 2 ? ' · ' + mmss(pb - ab) + ' less' : '') + '</div></div>' +
       '<h2>Plan vs actual</h2>' + h;
