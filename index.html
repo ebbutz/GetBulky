@@ -112,6 +112,11 @@ body.gym .bd .sil{fill:rgba(255,255,255,.1);stroke:rgba(255,255,255,.22)}
 body.gym .bd .m{fill:rgba(255,255,255,.14);fill-opacity:1}
 body.gym .bd text{fill:var(--bl)}
 body.ready,body.ready #app{background:var(--berry)}
+
+.hck{display:flex;align-items:center;padding:7px 0;border-top:1px solid var(--line);font-size:15px;margin-top:6px}.hck span{width:22px;font-weight:700;color:var(--berry)}.hck b{flex:1;font-weight:600}.hck em{font-style:normal;color:var(--mute);font-size:13px}.hck.short span,.hck.miss span{color:var(--mute)}.hck.miss b{color:var(--mute)}
+.hib{display:flex;margin:10px 0 4px}.hib button{flex:1;background:var(--card);color:var(--acc);border:1.5px solid var(--acc);border-radius:14px;padding:12px 8px;font-size:17px;font-weight:700}.hib button+button{margin-left:10px}.hib small{display:block;font-size:12px;font-weight:400;color:var(--mute);margin-top:4px}.hib button.on{background:var(--acc);color:#fff}.hib button.on small{color:#fff}
+.hrd{display:grid;grid-template-columns:18px 1fr 1fr 1fr 30px;grid-gap:6px;align-items:center;margin-bottom:6px}.hrd.mute{font-size:12px;margin-bottom:2px}.hrd input{padding:8px 6px;text-align:center}.hrd .del{padding:6px 4px}
+body.ready .early{color:#fff;border-color:rgba(255,255,255,.5)}
 .lbl{font-size:12px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--bl)}
 .gnav{display:flex;align-items:center;justify-content:space-between;margin:4px 0 14px}
 .gnav b{display:block;font-size:17px}.gnav small{font-size:12px;color:var(--bl)}
@@ -255,7 +260,7 @@ body.gym details summary{color:var(--bl);font-size:14px;padding:6px 0}
     if (!mt || pr.mt === mt) return ' · ' + esc(mtName(pr.mt));
     return mtSets(pr, mt) !== pr.sets ? ' · ≈ from ' + esc(mtName(pr.mt)) : ' · on ' + esc(mtName(pr.mt));
   }
-  var owSel = '', actLimit = 3, sumId = null, sumMode = 'trends', needTop = false, importMsg = '';
+  var hp = null, hiMode = '', hoId = null, actx = null, owSel = '', actLimit = 3, sumId = null, sumMode = 'trends', needTop = false, importMsg = '';
 
   function mKnown(id) { for (var i = 0; i < MUS.length; i++) if (MUS[i][0] === id) return true; return false; }
   function mName(id) { for (var i = 0; i < MUS.length; i++) if (MUS[i][0] === id) return MUS[i][1]; return id; }
@@ -349,6 +354,7 @@ body.gym details summary{color:var(--bl);font-size:14px;padding:6px 0}
   function fix(d) {
     var i, j, f, bm = null;
     d.wu = d.wu || []; d.oth = d.oth || [];
+    d.hx = d.hx || ['Burpees', 'Jumping jacks', 'Mountain climbers', 'Squat jumps', 'Push-ups', 'Plank', 'Kettlebell swing', 'Lunges', 'High knees'];
     for (i = 0; i < (d.ex || []).length; i++) {
       f = d.ex[i];
       if (f.mp === undefined && f.ms === undefined) { j = mDefault(f.name); if (j) { f.mp = j[1].slice(); f.ms = j[2].slice(); } }
@@ -360,6 +366,12 @@ body.gym details summary{color:var(--bl);font-size:14px;padding:6px 0}
     if (!d.wt) d.wt = [{ id: 'wt1', name: 'Build muscle' }, { id: 'wt2', name: 'CrossFit' }, { id: 'wt3', name: 'HIIT' }];
     for (i = 0; i < d.wt.length; i++) if (String(d.wt[i].name).toLowerCase() === 'build muscle') bm = d.wt[i];
     for (i = 0; i < d.tr.length; i++) if (!d.tr[i].wt && bm) d.tr[i].wt = bm.id;
+    // sessions from before workout types have no wtName: take it from their training (all were Build muscle then)
+    for (i = 0; i < d.ses.length; i++) if (!d.ses[i].wtName) {
+      f = null;
+      for (j = 0; j < d.tr.length; j++) if (d.tr[j].id === d.ses[i].tid) f = d.tr[j];
+      for (j = 0; j < d.wt.length; j++) if (d.wt[j].id === (f ? f.wt : bm && bm.id)) d.ses[i].wtName = d.wt[j].name;
+    }
     for (i = 0; i < d.oth.length; i++) {
       if (d.oth[i].wt) continue;
       f = null;
@@ -383,7 +395,6 @@ body.gym details summary{color:var(--bl);font-size:14px;padding:6px 0}
   }
   function warmSec(x) { return x.sec != null ? x.sec : Math.round((x.min || 0) * 60); }
   function warmLine(x) { return x.name + (x.km ? ' ' + x.km + ' km' : '') + ' \u00b7 ' + mmss(warmSec(x)) + ' min'; }
-  function warmText(w) { return w.map(warmLine).join(', '); }
   var DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], MONS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   function dLbl(t) { var d = new Date(t); return DAYS[d.getDay()] + ' ' + d.getDate() + ' ' + MONS[d.getMonth()]; }
   function abbr(name) {
@@ -438,7 +449,15 @@ body.gym details summary{color:var(--bl);font-size:14px;padding:6px 0}
     } else h += '<div class="card mute">No trainings yet. Add one under Setup first.</div>';
     for (i = 0; i < db.wt.length; i++) if (!bm || db.wt[i].id !== bm.id) oth += '<button data-a="pickOther" data-id="' + db.wt[i].id + '"' + (db.wt[i].id === owSel ? ' class="on"' : '') + '><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + ICO[wtIcon(db.wt[i].name)] + '</svg>' + esc(db.wt[i].name) + '</button>';
     if (oth) h += '<div class="tt">' + oth + (oth.split('<button').length % 3 === 0 ? '<span style="width:31.5%"></span>' : '') + '</div>';
-    if (ty) {
+    if (ty && hp) h += hpHtml();
+    else if (ty && isHi(ty)) {
+      h += '<div class="card"><b>' + esc(ty.name) + '</b><div class="hib"><button class="' + (hiMode === 'class' ? 'on' : '') + '" data-a="hiMode" data-m="class">Class<small>trainer leads, log it afterwards</small></button><button class="' + (/solo/.test(hiMode) ? 'on' : '') + '" data-a="hiMode" data-m="solo">Solo<small>your own intervals with timer</small></button></div>';
+      if (hiMode === 'solo') h += hiBtns(ty) + '<div class="ctr" style="margin-top:12px"><button class="ulink" data-a="hiMode" data-m="sololog" style="color:var(--acc)">Already done? Log it without the timer</button></div>';
+      if (hiMode === 'class' || hiMode === 'sololog') h += '<label>Date and time</label><input type="datetime-local" id="owStart" value="' + inputTime(Date.now()) + '">' +
+        '<div class="two"><div><label>Duration (min, optional)</label><input id="owMin" type="number" inputmode="numeric"></div><div><label>Rounds (optional)</label><input id="owRd" type="number" inputmode="numeric"></div></div>' +
+        '<button class="full" data-a="addOther">Save ' + (hiMode === 'class' ? 'class' : 'workout') + '</button>';
+      h += '<button class="full sec" data-a="clearOther">Cancel</button></div>';
+    } else if (ty) {
       h += '<div class="card"><b>' + esc(ty.name) + '</b><label>Date and time</label><input type="datetime-local" id="owStart" value="' + inputTime(Date.now()) + '">' +
         '<div class="two"><div><label>Duration (min, optional)</label><input id="owMin" type="number" inputmode="numeric"></div>' +
         '<div><label>Distance (km, optional)</label><input id="owKm" type="text" inputmode="decimal" autocomplete="off"></div></div>' +
@@ -465,11 +484,11 @@ body.gym details summary{color:var(--bl);font-size:14px;padding:6px 0}
         x = items[i].s;
         var mins = Math.round((x.end - x.start) / 60000);
         h += '<div class="card row"><div><b>' + esc(x.name) + '</b><div class="mute">' + (x.wtName && !isBM(x) ? esc(x.wtName) + ' \u00b7 ' : '') + whenTxt(x.start) + (mins > 0 ? ' \u00b7 ' + mins + ' min' : '') + '</div>' +
-          (x.warmups && x.warmups.length ? '<div class="mute">Warm-up: ' + esc(warmText(x.warmups)) + '</div>' : '') + '</div>' +
+          '</div>' +
           (isBM(x) ? '<button class="sec" data-a="openSum" data-id="' + x.id + '">Overview</button>' : '') + '</div>';
       } else {
         x = items[i].o;
-        h += '<div class="card row"><div><b>' + esc(x.name) + '</b><div class="mute">' + whenTxt(x.start) + (x.min ? ' \u00b7 ' + x.min + ' min' : '') + (x.km ? ' \u00b7 ' + x.km + ' km' : '') + '</div></div>' +
+        h += '<div class="card row"><div><b>' + esc(x.name) + '</b><div class="mute">' + whenTxt(x.start) + (x.min ? ' \u00b7 ' + x.min + ' min' : '') + (x.km ? ' \u00b7 ' + x.km + ' km' : '') + hiTxt(x) + '</div></div>' + (x.own ? '<button class="sec" data-a="openHo" data-id="' + x.id + '">Overview</button>' : '') +
           '<button class="del" data-a="delOther" data-id="' + x.id + '">\u2715</button></div>';
       }
     }
@@ -920,13 +939,146 @@ body.gym details summary{color:var(--bl);font-size:14px;padding:6px 0}
     var s, run;
     if (tab !== 'train' || (sumId && byId(db.ses, sumId))) return tab;
     if (doneId && byId(db.ses, doneId)) return 'done';
+    if (db.hl) return 'hiit:' + db.hl.ph;
+    if (hoId) return 'ho';
     s = activeSes(); if (!s) return 'start';
     run = activeRun(s);
     return run ? run.id + ':' + run.sets.length + ':' + phase(run) : 'pick';
   }
+  /* ---------- HIIT intervals (v1 prototype) ---------- */
+  function isHi(ty) { return wtIcon(ty.name) === 'bolt'; }
+  function hiTxt(x) {
+    var t = (x.cls ? ' · class' : '') + (x.rounds ? ' · ' + x.rounds + (x.rounds === 1 ? ' round' : ' rounds') : '');
+    if (x.own) t += (x.lg ? ' \u00b7 ' + hCount(x) : '') + ' \u00b7 work ' + mmss(x.ws) + ', rest ' + mmss(x.bs);
+    return t;
+  }
+  // rounds with their own times; v1 plans had one work/rest/rr for all rounds
+  function rds(p) { if (p.rd) return p.rd; var o = [], r; for (r = 0; r < p.rounds; r++) o.push({ work: p.work, rest: p.rest, rr: p.rr }); return o; }
+  // phases in order: g = get ready, w = work, r = rest, R = rest between rounds
+  function hSeq(p) {
+    var o = [{ k: 'g', d: 10, i: 0, r: 0 }], q = rds(p), r, i;
+    for (r = 0; r < q.length; r++) for (i = 0; i < p.ex.length; i++) {
+      o.push({ k: 'w', d: q[r].work, i: i, r: r });
+      if (i < p.ex.length - 1) { if (q[r].rest > 0) o.push({ k: 'r', d: q[r].rest, i: i + 1, r: r }); }
+      else if (r < q.length - 1 && q[r].rr > 0) o.push({ k: 'R', d: q[r].rr, i: 0, r: r + 1 });
+    }
+    return o;
+  }
+  function beep(n) {
+    if (!actx) return;
+    try { for (var i = 0; i < n; i++) { var o = actx.createOscillator(), g = actx.createGain(), t0 = actx.currentTime + i * 0.25; o.frequency.value = 880; g.gain.value = 0.4; o.connect(g); g.connect(actx.destination); o.start(t0); o.stop(t0 + 0.15); } } catch (e) {}
+  }
+  // iOS only plays sound after a tap, so every tap in the timer (re)unlocks it
+  function audioOn() { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.resume) actx.resume(); } catch (e) {} }
+  // close the current phase at time e: work time and rest time are what actually passed
+  function hNext(e) {
+    var h = db.hl, q = hSeq(h.plan), c = q[h.ph], sec = Math.max(0, (e - h.t) / 1000);
+    hAcc(c, sec); if (c.k === 'w' && c.i === h.plan.ex.length - 1) h.rounds = c.r + 1;
+    if (c.k !== 'g') (h.lg = h.lg || []).push([c.k, c.i, c.r, Math.round(sec)]);
+    h.ph++; h.t = e;
+    if (h.ph >= q.length) { hEnd(e); beep(3); } else beep(q[h.ph].k === 'w' ? 2 : 1);
+  }
+  // rest between rounds counts for the round before it
+  function hAcc(c, sec) {
+    var h = db.hl, r = c.k === 'R' ? c.r - 1 : c.r;
+    h.rw = h.rw || []; h.rb = h.rb || [];
+    if (c.k === 'w') { h.ws += sec; h.rw[r] = (h.rw[r] || 0) + Math.round(sec); } else if (c.k !== 'g') { h.bs += sec; h.rb[r] = (h.rb[r] || 0) + Math.round(sec); }
+  }
+  function hEnd(e) {
+    var h = db.hl;
+    h.plan.ex.forEach(function (x) { if (db.hx.indexOf(x.n) < 0) db.hx.push(x.n); });
+    db.oth.push({ id: h.id, wt: h.wt, name: h.name, start: h.start, min: Math.max(1, Math.round((e - h.start) / 60000)), own: 1, rounds: h.rounds, ws: Math.round(h.ws), bs: Math.round(h.bs), rw: h.rw || [], rb: h.rb || [], lg: h.lg || [], plan: h.plan });
+    db.hl = null; needTop = true;
+  }
+  // catches up after the phone was locked or the app was in the background
+  function hAdv(now) { var ch = false, c; while (db.hl) { c = hSeq(db.hl.plan)[db.hl.ph]; if (now < db.hl.t + c.d * 1000) break; hNext(db.hl.t + c.d * 1000); ch = true; } return ch; }
+  function lastPlan(wt) { for (var i = db.oth.length - 1; i >= 0; i--) if (db.oth[i].own && db.oth[i].wt === wt) return db.oth[i].plan; return null; }
+  function hpRead() {
+    if (!$('hpW0')) return;
+    var ex = [], rd = [], r = document.querySelectorAll('[data-hpn]'), i, w;
+    for (i = 0; i < r.length; i++) { w = num($('hpk' + i).value); ex.push(isNaN(w) || w <= 0 ? { n: r[i].value === '__new' ? '' : r[i].value } : { n: r[i].value === '__new' ? '' : r[i].value, w: w }); }
+    for (i = 0; $('hpW' + i); i++) rd.push({ work: parseInt($('hpW' + i).value, 10), rest: parseInt($('hpR' + i).value, 10), rr: $('hpRR' + i) ? parseInt($('hpRR' + i).value, 10) : 0 });
+    hp = { ex: ex, rd: rd };
+  }
+  function hpHtml() {
+    var q = hp.rd, h = '<div class="card"><b>Plan my own intervals</b><label>Exercises, in order (kg optional)</label>', i, j, o;
+    for (i = 0; i < hp.ex.length; i++) {
+      o = '<option value="">Pick exercise</option>';
+      db.hx.sort(function (a, b) { return a.toLowerCase() < b.toLowerCase() ? -1 : 1; });
+      for (j = 0; j < db.hx.length; j++) o += '<option' + (db.hx[j] === hp.ex[i].n ? ' selected' : '') + '>' + esc(db.hx[j]) + '</option>';
+      if (hp.ex[i].n && db.hx.indexOf(hp.ex[i].n) < 0) o += '<option selected>' + esc(hp.ex[i].n) + '</option>';
+      h += '<div class="row" style="margin-bottom:6px"><select data-hpn="' + i + '" style="flex:1">' + o + '<option value="__new">+ New exercise…</option></select><input id="hpk' + i + '" type="text" inputmode="decimal" autocomplete="off" value="' + (hp.ex[i].w || '') + '" placeholder="kg" style="width:64px;margin-left:6px"><button class="del" data-a="hpDel" data-i="' + i + '" aria-label="Remove">✕</button></div>';
+    }
+    h += '<button class="addt" data-a="hpAdd" style="margin-top:4px">+ Add exercise</button><label>Rounds (seconds)</label>' +
+      '<div class="hrd mute"><span></span><span>Work</span><span>Rest</span><span>Rest after round</span><span></span></div>';
+    for (i = 0; i < q.length; i++) h += '<div class="hrd"><b>' + (i + 1) + '</b><input id="hpW' + i + '" type="number" inputmode="numeric" value="' + q[i].work + '"><input id="hpR' + i + '" type="number" inputmode="numeric" value="' + q[i].rest + '">' +
+      (i < q.length - 1 ? '<input id="hpRR' + i + '" type="number" inputmode="numeric" value="' + q[i].rr + '">' : '<span class="mute" style="text-align:center">end</span>') + '<button class="del" data-a="hpDelR" data-i="' + i + '" aria-label="Remove round">✕</button></div>';
+    return h + '<button class="addt" data-a="hpAddR" style="margin-top:4px">+ Add round</button>' +
+      '<button class="full" data-a="hpGo">Start intervals</button><button class="full sec" data-a="hpClose">Cancel</button></div>';
+  }
+  function hiBtns(ty) {
+    var l = lastPlan(ty.id);
+    if (!l) return '<button class="full" data-a="hpNew">Plan my intervals</button>';
+    return '<button class="full" data-a="hpSame">Same as last time</button><div class="mute" style="font-size:13px;margin:6px 0 4px">' + rds(l).length + ' rounds · ' + esc(l.ex.map(function (x) { return x.n; }).join(', ')) + '</div>' +
+      '<button class="full sec" data-a="hpOpen">Edit last time’s plan</button><button class="full sec" data-a="hpNew">New plan</button>';
+  }
+  function hoView(o) {
+    var p = o.plan, q = rds(p), h = '<div class="hd"><div><b>HIIT overview</b><span>' + esc(o.name) + ' · ' + fmtDate(o.start) + '</span></div><button data-a="closeHo">Close</button></div>', i;
+    h += '<div class="card"><div class="stats c2">' + statc('clock', o.min + ' min', 'Duration') + statc('layers', (o.rounds || 0) + ' of ' + q.length, 'Rounds') +
+      statc('bolt', mmss(o.ws), 'Work') + statc('clock', mmss(o.bs), 'Rest') + '</div>' + (o.ws + o.bs > 0 ? '<div class="mute" style="margin-top:10px">Of the time you trained, ' + Math.round(o.ws / (o.ws + o.bs) * 100) + '% was work and ' + (100 - Math.round(o.ws / (o.ws + o.bs) * 100)) + '% rest.</div>' : '') + '</div>';
+    if (o.lg) h += hoCheck(o);
+    else {
+      h += '<h2>Exercises</h2>';
+      for (i = 0; i < p.ex.length; i++) h += tile('check', esc(p.ex[i].n), p.ex[i].w ? p.ex[i].w + ' kg' : 'no weight', '', true);
+      h += '<h2>Rounds</h2>';
+      for (i = 0; i < q.length; i++) h += tile(i < (o.rounds || 0) ? 'check' : 'clock', 'Round ' + (i + 1), 'plan ' + q[i].work + ' s work / ' + q[i].rest + ' s rest' + (o.rw ? ' · did ' + mmss(o.rw[i] || 0) + ' work, ' + mmss(o.rb[i] || 0) + ' rest' : ''), '', true);
+    }
+    return h + '<button class="full" data-a="hpAgain" data-id="' + o.id + '">Do this workout again</button><button class="full sec" data-a="closeHo">Close</button>';
+  }
+  // per exercise and round: 'ok' = full time (at most 2 s or 10% short), 'short', 'miss'; from the phase log
+  function hStat(o) {
+    var p = o.plan, q = rds(p), got = {}, out = [], i, r, g;
+    for (i = 0; i < o.lg.length; i++) { g = o.lg[i]; if (g[0] === 'w') got[g[2] + ':' + g[1]] = g[3]; }
+    for (r = 0; r < q.length; r++) { out.push([]); for (i = 0; i < p.ex.length; i++) { g = got[r + ':' + i]; out[r].push({ s: g, st: g == null ? 'miss' : g >= q[r].work - Math.min(2, q[r].work * 0.1) ? 'ok' : 'short' }); } }
+    return out;
+  }
+  function hCount(o) { var t = 0, d = 0; hStat(o).forEach(function (r) { r.forEach(function (x) { t++; if (x.st !== 'miss') d++; }); }); return d + ' of ' + t + ' exercises'; }
+  function hMark(st) { return st === 'ok' ? '✓' : st === 'short' ? '–' : '×'; }
+  function hoCheck(o) {
+    var p = o.plan, q = rds(p), n = p.ex.length, S = hStat(o), i, r, g, pw = 0, pb = 0, aw = 0, ab = 0, c = { ok: 0, short: 0, miss: 0 }, h = '', rows, rb, rp, x, same;
+    for (r = 0; r < q.length; r++) {
+      rows = ''; rb = 0; rp = (n - 1) * (q[r].rest || 0) + (r < q.length - 1 ? q[r].rr || 0 : 0); same = true;
+      for (i = 0; i < o.lg.length; i++) { g = o.lg[i]; if (g[0] !== 'w' && (g[0] === 'R' ? g[2] - 1 : g[2]) === r) rb += g[3]; }
+      for (i = 0; i < n; i++) {
+        x = S[r][i]; pw += q[r].work; c[x.st]++; if (x.s != null) aw += x.s;
+        if (x.st !== S[r][0].st || (x.st === 'short' && x.s !== S[r][0].s)) same = false;
+        rows += '<div class="hck ' + x.st + '"><span>' + hMark(x.st) + '</span><b>' + esc(p.ex[i].n) + (p.ex[i].w ? ' · ' + p.ex[i].w + ' kg' : '') + '</b><em>' + (x.s == null ? 'not done' : x.s + ' / ' + q[r].work + ' s') + '</em></div>';
+      }
+      // a round where every exercise went the same way is one line
+      if (same && n > 1) { x = S[r][0]; rows = '<div class="hck ' + x.st + '"><span>' + hMark(x.st) + '</span><b>' + (x.st === 'ok' ? 'All ' + n + ' exercises, full ' + q[r].work + ' s' : x.st === 'miss' ? 'Not done' : 'All ' + n + ' exercises, ' + x.s + ' of ' + q[r].work + ' s') + '</b></div>'; }
+      pb += rp; ab += rb;
+      h += '<div class="card"><div class="row"><b>Round ' + (r + 1) + '</b><span class="mute" style="font-size:13px">' + (same && S[r][0].st === 'miss' ? '' : 'rest ' + rb + ' / ' + rp + ' s') + '</span></div>' + rows + '</div>';
+    }
+    return '<div class="card"><b>' + (c.miss || c.short ? (o.rounds || 0) + ' of ' + q.length + ' rounds complete' : 'All ' + q.length + ' rounds, every exercise done') + '</b>' +
+      '<div class="mute" style="margin-top:6px">' + c.ok + ' of ' + n * q.length + ' exercises full time' + (c.short ? ', ' + c.short + ' cut short' : '') + (c.miss ? ', ' + c.miss + ' not done' : '') + '</div>' +
+      '<div class="mute">Work ' + mmss(aw) + ' of ' + mmss(pw) + ' planned (' + (pw ? Math.round(aw / pw * 100) : 0) + '%)</div>' +
+      '<div class="mute">Rest ' + mmss(ab) + ' of ' + mmss(pb) + ' planned' + (ab < pb - 2 ? ' · ' + mmss(pb - ab) + ' less' : '') + '</div></div>' +
+      '<h2>Plan vs actual</h2>' + h;
+  }
+  function hiView() {
+    var h = db.hl, q = hSeq(h.plan), c = q[h.ph], x = h.plan.ex[c.i], nx = q[h.ph + 1], el = (Date.now() - h.t) / 1000, lab = { g: 'Get ready', w: 'Work', r: 'Rest', R: 'Rest between rounds' }[c.k], o;
+    o = '<div class="topbar"><i id="hbar" style="width:' + Math.min(100, el / c.d * 100) + '%"></i></div><div class="gnav"><div><b>' + esc(h.name) + '</b><small>Round ' + (c.r + 1) + ' of ' + rds(h.plan).length + '</small></div><button class="lnk" data-a="hCancel" aria-label="Cancel" style="font-size:24px;padding:4px 8px">✕</button></div>' +
+      '<div class="ctr"><div class="lbl" style="color:#fff">' + lab + '</div><div class="big" id="ht">' + mmss(Math.max(0, c.d - el)) + '</div>' +
+      '<div style="font-size:28px;font-weight:700;margin-top:10px">' + (c.k === 'w' ? '' : 'Up next: ') + esc(x.n) + '</div>' + (x.w ? '<div style="font-size:20px">' + x.w + ' kg</div>' : '') + '</div>';
+    if (c.k === 'w' && nx) o += '<div class="gcard row" style="margin-top:22px;padding:14px 16px"><span class="lbl">Then</span><b style="flex:1;margin-left:14px">' + (nx.k === 'w' ? '' : (nx.k === 'R' ? 'round rest, ' : 'rest, ')) + esc(h.plan.ex[nx.i].n) + '</b></div>';
+    return o + '<button class="wbtn" data-a="hSkip" style="margin-top:28px">' + (c.k === 'w' ? 'Done, next' : 'Skip rest') + '</button><button class="early" data-a="hFinish">Finish workout now</button>';
+  }
+
   function trainView() {
     var s = activeSes();
     if (doneId && byId(db.ses, doneId)) return doneView(byId(db.ses, doneId));
+    if (db.hl) return hiView();
+    if (hoId && byId(db.oth, hoId)) return hoView(byId(db.oth, hoId));
     return s ? gymView(s) : startHtml() + actHtml();
   }
 
@@ -1026,8 +1178,10 @@ body.gym details summary{color:var(--bl);font-size:14px;padding:6px 0}
   function render() {
     var gym = tab === 'train' && !(sumId && byId(db.ses, sumId)) && ((doneId && byId(db.ses, doneId)) || activeSes()), run = gym && !doneId ? activeRun(activeSes()) : null;
     $('app').innerHTML = tab === 'train' ? (sumId && byId(db.ses, sumId) ? sumHtml(byId(db.ses, sumId)) : trainView()) : tab === 'progress' ? progressView() : setupView();
-    document.body.className = gym ? 'gym' + (run && phase(run) === 'ready' ? ' ready' : '') : '';
-    document.documentElement.className = gym ? 'gymh' + (run && phase(run) === 'ready' ? ' ready' : '') : '';
+    var rd = run && phase(run) === 'ready';
+    if (tab === 'train' && db.hl) { gym = true; rd = /[rR]/.test(hSeq(db.hl.plan)[db.hl.ph].k); }
+    document.body.className = gym ? 'gym' + (rd ? ' ready' : '') : '';
+    document.documentElement.className = gym ? 'gymh' + (rd ? ' ready' : '') : '';
     var t = [['train', 'Train'], ['progress', 'Progress'], ['setup', 'Setup']], h = '';
     for (var i = 0; i < t.length; i++) h += '<button data-tab="' + t[i][0] + '"' + (tab === t[i][0] ? ' class="on"' : '') + '>' + t[i][1] + '</button>';
     $('tabs').innerHTML = h;
@@ -1038,7 +1192,9 @@ body.gym details summary{color:var(--bl);font-size:14px;padding:6px 0}
   }
   function tick() {
     var s = activeSes(), run, el, x, a;
+    if (db.hl && hAdv(Date.now())) save();
     if (screenKey() !== curKey) { needTop = true; render(); return; }
+    if (db.hl && $('ht')) { x = hSeq(db.hl.plan)[db.hl.ph]; el = (Date.now() - db.hl.t) / 1000; $('ht').textContent = mmss(Math.max(0, x.d - el)); $('hbar').style.width = Math.min(100, el / x.d * 100) + '%'; }
     if (!s) return;
     if ($('elap')) $('elap').textContent = elapTxt(s);
     run = activeRun(s);
@@ -1071,8 +1227,9 @@ body.gym details summary{color:var(--bl);font-size:14px;padding:6px 0}
     openTrends: function () { sumId = doneId; sumMode = 'trends'; doneId = null; needTop = true; },
     closeDone: function () { doneId = null; needTop = true; },
     editHero: function () { heroEdit = !heroEdit; },
-    pickOther: function (el) { var id = el.getAttribute('data-id'); owSel = owSel === id ? '' : id; },
-    clearOther: function () { owSel = ''; },
+    pickOther: function (el) { var id = el.getAttribute('data-id'); owSel = owSel === id ? '' : id; hp = null; hiMode = ''; },
+    clearOther: function () { owSel = ''; hp = null; hiMode = ''; },
+    hiMode: function (el) { hiMode = el.getAttribute('data-m'); },
     newWt: function () { var n = trim(prompt('Name of the new workout type') || ''); if (!n) return false; var id = uid(); db.wt.push({ id: id, name: n }); owSel = id; },
     ack: function () { var r = activeRun(activeSes()); if (r) r.ack = r.sets.length; },
     editLast: function () { var r = activeRun(activeSes()); pre = r.sets.pop(); r.ack = r.sets.length; },
@@ -1141,13 +1298,43 @@ body.gym details summary{color:var(--bl);font-size:14px;padding:6px 0}
     delWarm: function (el) { var s = activeSes(), id = el.getAttribute('data-id'); s.warmups = (s.warmups || []).filter(function (x) { return x.id !== id; }); },
     delWu: function (el) { var id = el.getAttribute('data-id'); db.wu = db.wu.filter(function (x) { return x.id !== id; }); },
     addOther: function () {
-      var ty = byId(db.wt, owSel), v = $('owStart').value, t = v ? new Date(v).getTime() : NaN, raw = trim($('owMin').value), m = raw === '' ? null : parseFloat(raw), kraw = trim($('owKm').value), km = kraw === '' ? null : num(kraw);
+      var ty = byId(db.wt, owSel), v = $('owStart').value, t = v ? new Date(v).getTime() : NaN, raw = trim($('owMin').value), m = raw === '' ? null : parseFloat(raw), kraw = $('owKm') ? trim($('owKm').value) : '', km = kraw === '' ? null : num(kraw);
       if (!ty || isNaN(t)) { alert('Select a workout type and enter a date and time.'); return false; }
       if (m !== null && (isNaN(m) || m <= 0)) { alert('The duration is optional, but if you enter one it must be above 0.'); return false; }
       if (km !== null && (isNaN(km) || km <= 0)) { alert('The distance is optional, but if you enter one it must be above 0.'); return false; }
-      var o = { id: uid(), wt: ty.id, name: ty.name, start: t, min: m }; if (km !== null) o.km = km;
-      db.oth.push(o); owSel = '';
+      var o = { id: uid(), wt: ty.id, name: ty.name, start: t, min: m }, rd = $('owRd') ? parseInt($('owRd').value, 10) : NaN; if (km !== null) o.km = km;
+      if (rd > 0) o.rounds = rd; if (hiMode === 'class') o.cls = 1;
+      db.oth.push(o); owSel = ''; hiMode = '';
     },
+    hpNew: function () { hp = { ex: [{ n: '' }], rd: [{ work: 40, rest: 20, rr: 60 }, { work: 40, rest: 20, rr: 60 }, { work: 40, rest: 20, rr: 60 }, { work: 40, rest: 20, rr: 60 }] }; },
+    hpOpen: function () { var l = lastPlan(owSel); hp = l ? JSON.parse(JSON.stringify(l)) : { ex: [{ n: '' }], rd: [{ work: 40, rest: 20, rr: 60 }, { work: 40, rest: 20, rr: 60 }, { work: 40, rest: 20, rr: 60 }, { work: 40, rest: 20, rr: 60 }] }; hp.rd = rds(hp); delete hp.work; delete hp.rest; delete hp.rounds; delete hp.rr; },
+    hpSame: function () { hp = JSON.parse(JSON.stringify(lastPlan(owSel))); hp.rd = rds(hp); return A.hStart(); },
+    hpAgain: function (el) { var o = byId(db.oth, el.getAttribute('data-id')); hoId = null; owSel = o.wt; hp = JSON.parse(JSON.stringify(o.plan)); hp.rd = rds(hp); return A.hStart(); },
+    openHo: function (el) { hoId = el.getAttribute('data-id'); needTop = true; },
+    closeHo: function () { hoId = null; needTop = true; },
+    hpAddR: function () { hpRead(); var l = hp.rd[hp.rd.length - 1] || { work: 40, rest: 20, rr: 60 }; hp.rd.push({ work: l.work, rest: l.rest, rr: l.rr || 60 }); return render(), false; },
+    hpDelR: function (el) { hpRead(); hp.rd.splice(parseInt(el.getAttribute('data-i'), 10), 1); if (!hp.rd.length) hp.rd.push({ work: 40, rest: 20, rr: 60 }); return render(), false; },
+    hpAdd: function () { hpRead(); hp.ex.push({ n: '' }); return render(), false; },
+    hpDel: function (el) { hpRead(); hp.ex.splice(parseInt(el.getAttribute('data-i'), 10), 1); if (!hp.ex.length) hp.ex.push({ n: '' }); return render(), false; },
+    hpClose: function () { hp = null; },
+    hpGo: function () {
+      var bad = false;
+      hpRead(); hp.ex = hp.ex.filter(function (x) { return x.n; });
+      if (!hp.ex.length) { hp.ex.push({ n: '' }); alert('Pick at least one exercise.'); return render(), false; }
+      hp.rd.forEach(function (r) { if (!(r.work > 0) || !(r.rest >= 0) || !(r.rr >= 0)) bad = true; });
+      if (bad) { alert('Each round needs a work time above 0 and rests of 0 or more.'); return render(), false; }
+      return A.hStart();
+    },
+    hStart: function () {
+      var ty = byId(db.wt, owSel) || { id: owSel, name: 'HIIT' }, now = Date.now();
+      if (activeSes()) { alert('Finish your training first.'); return false; }
+      audioOn();
+      db.hl = { id: uid(), wt: ty.id, name: ty.name, start: now, plan: hp, ph: 0, t: now, ws: 0, bs: 0, rounds: 0 };
+      hp = null; owSel = ''; hiMode = ''; needTop = true;
+    },
+    hSkip: function () { audioOn(); hNext(Date.now()); },
+    hFinish: function () { if (!confirm('Finish now? The time so far is saved.')) return false; var h = db.hl, c = hSeq(h.plan)[h.ph], sec = (Date.now() - h.t) / 1000; hAcc(c, sec); if (c.k !== 'g') (h.lg = h.lg || []).push([c.k, c.i, c.r, Math.round(sec)]); hEnd(Date.now()); },
+    hCancel: function () { if (!confirm('Cancel this workout? Nothing is saved.')) return false; db.hl = null; needTop = true; },
     moreAct: function () { actLimit = Math.min(10, actLimit + 3); },
     lessAct: function () { actLimit = 3; },
     addMt: function () { var n = trim($('nmtName').value); if (!n) { alert('Enter a name.'); return false; } db.mt.push({ id: uid(), name: n }); },
@@ -1179,6 +1366,12 @@ body.gym details summary{color:var(--bl);font-size:14px;padding:6px 0}
   document.addEventListener('change', function (e) { if (e.target && e.target.id === 'bk') bkSync(); });
   document.addEventListener('change', function (e) {
     var t = e.target, id = t.getAttribute && t.getAttribute('data-rest'), sd = t.getAttribute && t.getAttribute('data-sides'), lw = t.getAttribute && t.getAttribute('data-lower');
+    if (t.getAttribute && t.getAttribute('data-hpn') && t.value === '__new') {
+      var hn = trim(prompt('Name of the new exercise') || ''), hi = parseInt(t.getAttribute('data-hpn'), 10);
+      hpRead();
+      if (hn) { if (db.hx.indexOf(hn) < 0) db.hx.push(hn); hp.ex[hi].n = hn; save(); }
+      render(); return;
+    }
     if (t.id === 'wuType' && t.value === '__new') {
       var nm = trim(prompt('Name of the new type') || '');
       if (nm) {
