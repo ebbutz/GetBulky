@@ -113,6 +113,7 @@ body.gym .bd .m{fill:rgba(255,255,255,.14);fill-opacity:1}
 body.gym .bd text{fill:var(--bl)}
 body.ready,body.ready #app{background:var(--berry)}
 
+.hck{display:flex;align-items:center;padding:7px 0;border-top:1px solid var(--line);font-size:15px;margin-top:6px}.hck span{width:22px;font-weight:700;color:var(--berry)}.hck b{flex:1;font-weight:600}.hck em{font-style:normal;color:var(--mute);font-size:13px}.hck.short span,.hck.miss span{color:var(--mute)}.hck.miss b{color:var(--mute)}
 .hrd{display:grid;grid-template-columns:18px 1fr 1fr 1fr 30px;grid-gap:6px;align-items:center;margin-bottom:6px}.hrd.mute{font-size:12px;margin-bottom:2px}.hrd input{padding:8px 6px;text-align:center}.hrd .del{padding:6px 4px}
 body.ready .early{color:#fff;border-color:rgba(255,255,255,.5)}
 .lbl{font-size:12px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--bl)}
@@ -258,7 +259,7 @@ body.gym details summary{color:var(--bl);font-size:14px;padding:6px 0}
     if (!mt || pr.mt === mt) return ' · ' + esc(mtName(pr.mt));
     return mtSets(pr, mt) !== pr.sets ? ' · ≈ from ' + esc(mtName(pr.mt)) : ' · on ' + esc(mtName(pr.mt));
   }
-  var hp = null, hoId = null, actx = null, owSel = '', actLimit = 3, sumId = null, sumMode = 'trends', needTop = false, importMsg = '';
+  var hp = null, hiMode = '', hoId = null, actx = null, owSel = '', actLimit = 3, sumId = null, sumMode = 'trends', needTop = false, importMsg = '';
 
   function mKnown(id) { for (var i = 0; i < MUS.length; i++) if (MUS[i][0] === id) return true; return false; }
   function mName(id) { for (var i = 0; i < MUS.length; i++) if (MUS[i][0] === id) return MUS[i][1]; return id; }
@@ -448,11 +449,18 @@ body.gym details summary{color:var(--bl);font-size:14px;padding:6px 0}
     for (i = 0; i < db.wt.length; i++) if (!bm || db.wt[i].id !== bm.id) oth += '<button data-a="pickOther" data-id="' + db.wt[i].id + '"' + (db.wt[i].id === owSel ? ' class="on"' : '') + '><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + ICO[wtIcon(db.wt[i].name)] + '</svg>' + esc(db.wt[i].name) + '</button>';
     if (oth) h += '<div class="tt">' + oth + (oth.split('<button').length % 3 === 0 ? '<span style="width:31.5%"></span>' : '') + '</div>';
     if (ty && hp) h += hpHtml();
-    else if (ty) {
-      h += '<div class="card"><b>' + esc(ty.name) + '</b>' + (isHi(ty) ? hiBtns(ty) + '<div class="mute" style="margin:14px 0 0">Or log a workout you already did:</div>' : '') + '<label>Date and time</label><input type="datetime-local" id="owStart" value="' + inputTime(Date.now()) + '">' +
+    else if (ty && isHi(ty)) {
+      h += '<div class="card"><b>' + esc(ty.name) + '</b><div class="seg" style="margin:10px 0 4px"><button class="' + (hiMode === 'class' ? 'on' : '') + '" data-a="hiMode" data-m="class">Class</button><button class="' + (/solo/.test(hiMode) ? 'on' : '') + '" data-a="hiMode" data-m="solo">Solo</button></div>';
+      if (!hiMode) h += '<div class="mute" style="font-size:13px">Class = a trainer leads, you log it afterwards. Solo = your own intervals with the timer.</div>';
+      if (hiMode === 'solo') h += hiBtns(ty) + '<div class="ctr" style="margin-top:12px"><button class="ulink" data-a="hiMode" data-m="sololog" style="color:var(--acc)">Already done? Log it without the timer</button></div>';
+      if (hiMode === 'class' || hiMode === 'sololog') h += '<label>Date and time</label><input type="datetime-local" id="owStart" value="' + inputTime(Date.now()) + '">' +
+        '<div class="two"><div><label>Duration (min, optional)</label><input id="owMin" type="number" inputmode="numeric"></div><div><label>Rounds (optional)</label><input id="owRd" type="number" inputmode="numeric"></div></div>' +
+        '<button class="full" data-a="addOther">Save ' + (hiMode === 'class' ? 'class' : 'workout') + '</button>';
+      h += '<button class="full sec" data-a="clearOther">Cancel</button></div>';
+    } else if (ty) {
+      h += '<div class="card"><b>' + esc(ty.name) + '</b><label>Date and time</label><input type="datetime-local" id="owStart" value="' + inputTime(Date.now()) + '">' +
         '<div class="two"><div><label>Duration (min, optional)</label><input id="owMin" type="number" inputmode="numeric"></div>' +
         '<div><label>Distance (km, optional)</label><input id="owKm" type="text" inputmode="decimal" autocomplete="off"></div></div>' +
-        (isHi(ty) ? '<div class="two"><div><label>Rounds (optional)</label><input id="owRd" type="number" inputmode="numeric"></div><div><label>&nbsp;</label><label style="margin:8px 0 0"><input type="checkbox" id="owCls" checked style="width:auto"> It was a class</label></div></div>' : '') +
         '<button class="full" data-a="addOther">Save workout</button><button class="full sec" data-a="clearOther">Cancel</button></div>';
     }
     h += '<button class="addt" data-a="newWt">+ Add a workout type</button>';
@@ -966,6 +974,7 @@ body.gym details summary{color:var(--bl);font-size:14px;padding:6px 0}
   function hNext(e) {
     var h = db.hl, q = hSeq(h.plan), c = q[h.ph], sec = Math.max(0, (e - h.t) / 1000);
     hAcc(c, sec); if (c.k === 'w' && c.i === h.plan.ex.length - 1) h.rounds = c.r + 1;
+    if (c.k !== 'g') (h.lg = h.lg || []).push([c.k, c.i, c.r, Math.round(sec)]);
     h.ph++; h.t = e;
     if (h.ph >= q.length) { hEnd(e); beep(3); } else beep(q[h.ph].k === 'w' ? 2 : 1);
   }
@@ -977,7 +986,7 @@ body.gym details summary{color:var(--bl);font-size:14px;padding:6px 0}
   }
   function hEnd(e) {
     var h = db.hl;
-    db.oth.push({ id: h.id, wt: h.wt, name: h.name, start: h.start, min: Math.max(1, Math.round((e - h.start) / 60000)), own: 1, rounds: h.rounds, ws: Math.round(h.ws), bs: Math.round(h.bs), rw: h.rw || [], rb: h.rb || [], plan: h.plan });
+    db.oth.push({ id: h.id, wt: h.wt, name: h.name, start: h.start, min: Math.max(1, Math.round((e - h.start) / 60000)), own: 1, rounds: h.rounds, ws: Math.round(h.ws), bs: Math.round(h.bs), rw: h.rw || [], rb: h.rb || [], lg: h.lg || [], plan: h.plan });
     db.hl = null; needTop = true;
   }
   // catches up after the phone was locked or the app was in the background
@@ -1007,19 +1016,45 @@ body.gym details summary{color:var(--bl);font-size:14px;padding:6px 0}
   }
   function hiBtns(ty) {
     var l = lastPlan(ty.id);
-    if (!l) return '<button class="full" data-a="hpOpen">Plan my own intervals</button>';
+    if (!l) return '<button class="full" data-a="hpNew">Plan my intervals</button>';
     return '<button class="full" data-a="hpSame">Same as last time</button><div class="mute" style="font-size:13px;margin:6px 0 4px">' + rds(l).length + ' rounds · ' + esc(l.ex.map(function (x) { return x.n; }).join(', ')) + '</div>' +
-      '<button class="full sec" data-a="hpOpen">Edit last time’s plan</button>';
+      '<button class="full sec" data-a="hpOpen">Edit last time’s plan</button><button class="full sec" data-a="hpNew">New plan</button>';
   }
   function hoView(o) {
     var p = o.plan, q = rds(p), h = '<div class="hd"><div><b>HIIT overview</b><span>' + esc(o.name) + ' · ' + fmtDate(o.start) + '</span></div><button data-a="closeHo">Close</button></div>', i;
     h += '<div class="card"><div class="stats c2">' + statc('clock', o.min + ' min', 'Duration') + statc('layers', (o.rounds || 0) + ' of ' + q.length, 'Rounds') +
       statc('bolt', mmss(o.ws), 'Work') + statc('clock', mmss(o.bs), 'Rest') + '</div>' + (o.ws + o.bs > 0 ? '<div class="mute" style="margin-top:10px">' + Math.round(o.ws / (o.ws + o.bs) * 100) + '% of the time on exercises</div>' : '') + '</div>';
-    h += '<h2>Exercises</h2>';
-    for (i = 0; i < p.ex.length; i++) h += tile('check', esc(p.ex[i].n), p.ex[i].w ? p.ex[i].w + ' kg' : 'no weight', '', true);
-    h += '<h2>Rounds</h2>';
-    for (i = 0; i < q.length; i++) h += tile(i < (o.rounds || 0) ? 'check' : 'clock', 'Round ' + (i + 1), 'plan ' + q[i].work + ' s work / ' + q[i].rest + ' s rest' + (o.rw ? ' · did ' + mmss(o.rw[i] || 0) + ' work, ' + mmss(o.rb[i] || 0) + ' rest' : ''), '', true);
+    if (o.lg) h += hoCheck(o);
+    else {
+      h += '<h2>Exercises</h2>';
+      for (i = 0; i < p.ex.length; i++) h += tile('check', esc(p.ex[i].n), p.ex[i].w ? p.ex[i].w + ' kg' : 'no weight', '', true);
+      h += '<h2>Rounds</h2>';
+      for (i = 0; i < q.length; i++) h += tile(i < (o.rounds || 0) ? 'check' : 'clock', 'Round ' + (i + 1), 'plan ' + q[i].work + ' s work / ' + q[i].rest + ' s rest' + (o.rw ? ' · did ' + mmss(o.rw[i] || 0) + ' work, ' + mmss(o.rb[i] || 0) + ' rest' : ''), '', true);
+    }
     return h + '<button class="full" data-a="hpAgain" data-id="' + o.id + '">Do this workout again</button><button class="full sec" data-a="closeHo">Close</button>';
+  }
+  // plan vs actual from the phase log: an exercise counts as full time when at most 2 s (or 10%) short of its planned work
+  function hoCheck(o) {
+    var p = o.plan, q = rds(p), n = p.ex.length, got = {}, i, r, g, pw = 0, pb = 0, aw = 0, ab = 0, done = 0, shrt = 0, miss = 0, h = '', rows, rb, rp, st;
+    for (i = 0; i < o.lg.length; i++) { g = o.lg[i]; if (g[0] === 'w') got[g[2] + ':' + g[1]] = g[3]; }
+    for (r = 0; r < q.length; r++) {
+      rows = ''; rb = 0; rp = (n - 1) * (q[r].rest || 0) + (r < q.length - 1 ? q[r].rr || 0 : 0);
+      for (i = 0; i < o.lg.length; i++) { g = o.lg[i]; if (g[0] !== 'w' && (g[0] === 'R' ? g[2] - 1 : g[2]) === r) rb += g[3]; }
+      for (i = 0; i < n; i++) {
+        g = got[r + ':' + i]; pw += q[r].work;
+        st = g == null ? 'miss' : g >= q[r].work - Math.min(2, q[r].work * 0.1) ? 'ok' : 'short';
+        if (st === 'ok') done++; else if (st === 'short') shrt++; else miss++;
+        if (g != null) aw += g;
+        rows += '<div class="hck ' + st + '"><span>' + (st === 'ok' ? '✓' : st === 'short' ? '–' : '×') + '</span><b>' + esc(p.ex[i].n) + (p.ex[i].w ? ' · ' + p.ex[i].w + ' kg' : '') + '</b><em>' + (g == null ? 'not done' : g + ' / ' + q[r].work + ' s') + '</em></div>';
+      }
+      pb += rp; ab += rb;
+      h += '<div class="card"><div class="row"><b>Round ' + (r + 1) + '</b><span class="mute" style="font-size:13px">rest ' + rb + ' / ' + rp + ' s</span></div>' + rows + '</div>';
+    }
+    return '<div class="card"><b>' + (miss || shrt ? (o.rounds || 0) + ' of ' + q.length + ' rounds complete' : 'All ' + q.length + ' rounds, every exercise done') + '</b>' +
+      '<div class="mute" style="margin-top:6px">' + done + ' of ' + n * q.length + ' exercises full time' + (shrt ? ', ' + shrt + ' cut short' : '') + (miss ? ', ' + miss + ' not done' : '') + '</div>' +
+      '<div class="mute">Work ' + mmss(aw) + ' of ' + mmss(pw) + ' planned (' + (pw ? Math.round(aw / pw * 100) : 0) + '%)</div>' +
+      '<div class="mute">Rest ' + mmss(ab) + ' of ' + mmss(pb) + ' planned' + (ab < pb - 2 ? ' · ' + mmss(pb - ab) + ' less' : '') + '</div></div>' +
+      '<h2>Plan vs actual</h2>' + h;
   }
   function hiView() {
     var h = db.hl, q = hSeq(h.plan), c = q[h.ph], x = h.plan.ex[c.i], nx = q[h.ph + 1], el = (Date.now() - h.t) / 1000, lab = { g: 'Get ready', w: 'Work', r: 'Rest', R: 'Rest between rounds' }[c.k], o;
@@ -1183,8 +1218,9 @@ body.gym details summary{color:var(--bl);font-size:14px;padding:6px 0}
     openTrends: function () { sumId = doneId; sumMode = 'trends'; doneId = null; needTop = true; },
     closeDone: function () { doneId = null; needTop = true; },
     editHero: function () { heroEdit = !heroEdit; },
-    pickOther: function (el) { var id = el.getAttribute('data-id'); owSel = owSel === id ? '' : id; hp = null; },
-    clearOther: function () { owSel = ''; hp = null; },
+    pickOther: function (el) { var id = el.getAttribute('data-id'); owSel = owSel === id ? '' : id; hp = null; hiMode = ''; },
+    clearOther: function () { owSel = ''; hp = null; hiMode = ''; },
+    hiMode: function (el) { hiMode = el.getAttribute('data-m'); },
     newWt: function () { var n = trim(prompt('Name of the new workout type') || ''); if (!n) return false; var id = uid(); db.wt.push({ id: id, name: n }); owSel = id; },
     ack: function () { var r = activeRun(activeSes()); if (r) r.ack = r.sets.length; },
     editLast: function () { var r = activeRun(activeSes()); pre = r.sets.pop(); r.ack = r.sets.length; },
@@ -1253,14 +1289,15 @@ body.gym details summary{color:var(--bl);font-size:14px;padding:6px 0}
     delWarm: function (el) { var s = activeSes(), id = el.getAttribute('data-id'); s.warmups = (s.warmups || []).filter(function (x) { return x.id !== id; }); },
     delWu: function (el) { var id = el.getAttribute('data-id'); db.wu = db.wu.filter(function (x) { return x.id !== id; }); },
     addOther: function () {
-      var ty = byId(db.wt, owSel), v = $('owStart').value, t = v ? new Date(v).getTime() : NaN, raw = trim($('owMin').value), m = raw === '' ? null : parseFloat(raw), kraw = trim($('owKm').value), km = kraw === '' ? null : num(kraw);
+      var ty = byId(db.wt, owSel), v = $('owStart').value, t = v ? new Date(v).getTime() : NaN, raw = trim($('owMin').value), m = raw === '' ? null : parseFloat(raw), kraw = $('owKm') ? trim($('owKm').value) : '', km = kraw === '' ? null : num(kraw);
       if (!ty || isNaN(t)) { alert('Select a workout type and enter a date and time.'); return false; }
       if (m !== null && (isNaN(m) || m <= 0)) { alert('The duration is optional, but if you enter one it must be above 0.'); return false; }
       if (km !== null && (isNaN(km) || km <= 0)) { alert('The distance is optional, but if you enter one it must be above 0.'); return false; }
       var o = { id: uid(), wt: ty.id, name: ty.name, start: t, min: m }, rd = $('owRd') ? parseInt($('owRd').value, 10) : NaN; if (km !== null) o.km = km;
-      if (rd > 0) o.rounds = rd; if ($('owCls') && $('owCls').checked) o.cls = 1;
-      db.oth.push(o); owSel = '';
+      if (rd > 0) o.rounds = rd; if (hiMode === 'class') o.cls = 1;
+      db.oth.push(o); owSel = ''; hiMode = '';
     },
+    hpNew: function () { hp = { ex: [{ n: '' }], rd: [{ work: 40, rest: 20, rr: 60 }, { work: 40, rest: 20, rr: 60 }, { work: 40, rest: 20, rr: 60 }, { work: 40, rest: 20, rr: 60 }] }; },
     hpOpen: function () { var l = lastPlan(owSel); hp = l ? JSON.parse(JSON.stringify(l)) : { ex: [{ n: '' }], rd: [{ work: 40, rest: 20, rr: 60 }, { work: 40, rest: 20, rr: 60 }, { work: 40, rest: 20, rr: 60 }, { work: 40, rest: 20, rr: 60 }] }; hp.rd = rds(hp); delete hp.work; delete hp.rest; delete hp.rounds; delete hp.rr; },
     hpSame: function () { hp = JSON.parse(JSON.stringify(lastPlan(owSel))); hp.rd = rds(hp); return A.hStart(); },
     hpAgain: function (el) { var o = byId(db.oth, el.getAttribute('data-id')); hoId = null; owSel = o.wt; hp = JSON.parse(JSON.stringify(o.plan)); hp.rd = rds(hp); return A.hStart(); },
@@ -1284,10 +1321,10 @@ body.gym details summary{color:var(--bl);font-size:14px;padding:6px 0}
       if (activeSes()) { alert('Finish your training first.'); return false; }
       audioOn();
       db.hl = { id: uid(), wt: ty.id, name: ty.name, start: now, plan: hp, ph: 0, t: now, ws: 0, bs: 0, rounds: 0 };
-      hp = null; owSel = ''; needTop = true;
+      hp = null; owSel = ''; hiMode = ''; needTop = true;
     },
     hSkip: function () { audioOn(); hNext(Date.now()); },
-    hFinish: function () { if (!confirm('Finish now? The time so far is saved.')) return false; var h = db.hl, c = hSeq(h.plan)[h.ph], sec = (Date.now() - h.t) / 1000; hAcc(c, sec); hEnd(Date.now()); },
+    hFinish: function () { if (!confirm('Finish now? The time so far is saved.')) return false; var h = db.hl, c = hSeq(h.plan)[h.ph], sec = (Date.now() - h.t) / 1000; hAcc(c, sec); if (c.k !== 'g') (h.lg = h.lg || []).push([c.k, c.i, c.r, Math.round(sec)]); hEnd(Date.now()); },
     hCancel: function () { if (!confirm('Cancel this workout? Nothing is saved.')) return false; db.hl = null; needTop = true; },
     moreAct: function () { actLimit = Math.min(10, actLimit + 3); },
     lessAct: function () { actLimit = 3; },
