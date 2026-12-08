@@ -27,7 +27,7 @@ Staging keeps its data under its own key (`gymlog.staging`); import a backup the
 - `wt`: workout types `{id, name}` (e.g. Build muscle, CrossFit); every training has a `wt`
 - `wu`: warm-up types `{id, name}`
 - `oth`: other workouts `{id, wt, name, start, min, km?}` (`min` is optional). HIIT entries can also have `cls: 1` (a class), `rounds`, and for an own interval workout `own: 1`, `ws`/`bs` (work/rest seconds), `rw`/`rb` (work/rest seconds per round), `lg` (phase log `[kind, exercise, round, sec]`) and `plan: {ex: [{n, w?}], rd: [{work, rest, rr}]}` (`rr` = rest after the round). Older plans have one `work, rest, rounds, rr` for all rounds.
-- `hx`: HIIT exercise names for the planner dropdown
+- `hx`: HIIT exercise names for the planner dropdown (sorted A–Z; names from finished solo workouts are added)
 - `hl`: the own HIIT workout that is running right now (kept so the timer survives a reload), otherwise empty
 - `ses`: sessions `{start, end, runs: [{exercise, start, end, rest, sets: [{n, w, r, l?, wl?, t}]}]}`
 
@@ -46,6 +46,7 @@ Workout types whose name contains "HIIT" or "interval" get extra options on the 
 - **Class**: logged afterwards with date, duration and optional rounds.
 - **Solo**: exercises from a dropdown (optional kg) and one row per round with work, rest and rest after the round. "Same as last time" starts the last plan at once, "Edit last time's plan" opens it prefilled, "New plan" starts empty. A solo workout can also be logged afterwards without the timer.
 - **Live timer**: 10 s get ready, then work / rest / rest between rounds with beeps (silent when the phone is muted). "Done, next" and "Skip rest" end a phase early; only the time that really passed counts. iOS 15 cannot keep the screen on, so set Auto-Lock to Never.
-- **Overview** in Recent activity: whether all rounds and exercises were done, exercises at full time / cut short / not done, work and rest vs plan, actual vs planned seconds per exercise and round, "Do this workout again".
+- Recent activity shows a solo workout as exercises done of planned plus work and rest time.
+- **Overview** in Recent activity: whether all rounds and exercises were done, exercises at full time / cut short / not done, work and rest vs plan, actual vs planned seconds per exercise and round (one line for a round where all exercises went the same way), "Do this workout again".
 
 Requirements: [docs/prd/hiit-v1.md](docs/prd/hiit-v1.md).
