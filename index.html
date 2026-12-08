@@ -360,6 +360,12 @@ body.gym details summary{color:var(--bl);font-size:14px;padding:6px 0}
     if (!d.wt) d.wt = [{ id: 'wt1', name: 'Build muscle' }, { id: 'wt2', name: 'CrossFit' }, { id: 'wt3', name: 'HIIT' }];
     for (i = 0; i < d.wt.length; i++) if (String(d.wt[i].name).toLowerCase() === 'build muscle') bm = d.wt[i];
     for (i = 0; i < d.tr.length; i++) if (!d.tr[i].wt && bm) d.tr[i].wt = bm.id;
+    // sessions from before workout types have no wtName: take it from their training (all were Build muscle then)
+    for (i = 0; i < d.ses.length; i++) if (!d.ses[i].wtName) {
+      f = null;
+      for (j = 0; j < d.tr.length; j++) if (d.tr[j].id === d.ses[i].tid) f = d.tr[j];
+      for (j = 0; j < d.wt.length; j++) if (d.wt[j].id === (f ? f.wt : bm && bm.id)) d.ses[i].wtName = d.wt[j].name;
+    }
     for (i = 0; i < d.oth.length; i++) {
       if (d.oth[i].wt) continue;
       f = null;
@@ -383,7 +389,6 @@ body.gym details summary{color:var(--bl);font-size:14px;padding:6px 0}
   }
   function warmSec(x) { return x.sec != null ? x.sec : Math.round((x.min || 0) * 60); }
   function warmLine(x) { return x.name + (x.km ? ' ' + x.km + ' km' : '') + ' \u00b7 ' + mmss(warmSec(x)) + ' min'; }
-  function warmText(w) { return w.map(warmLine).join(', '); }
   var DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], MONS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   function dLbl(t) { var d = new Date(t); return DAYS[d.getDay()] + ' ' + d.getDate() + ' ' + MONS[d.getMonth()]; }
   function abbr(name) {
@@ -465,7 +470,7 @@ body.gym details summary{color:var(--bl);font-size:14px;padding:6px 0}
         x = items[i].s;
         var mins = Math.round((x.end - x.start) / 60000);
         h += '<div class="card row"><div><b>' + esc(x.name) + '</b><div class="mute">' + (x.wtName && !isBM(x) ? esc(x.wtName) + ' \u00b7 ' : '') + whenTxt(x.start) + (mins > 0 ? ' \u00b7 ' + mins + ' min' : '') + '</div>' +
-          (x.warmups && x.warmups.length ? '<div class="mute">Warm-up: ' + esc(warmText(x.warmups)) + '</div>' : '') + '</div>' +
+          '</div>' +
           (isBM(x) ? '<button class="sec" data-a="openSum" data-id="' + x.id + '">Overview</button>' : '') + '</div>';
       } else {
         x = items[i].o;
