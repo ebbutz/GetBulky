@@ -1,4 +1,4 @@
-var CACHE = 'gymlog-v27';
+var CACHE = 'gymlog-v28';
 // main and /staging/ share one origin, so each only clears its own caches.
 var STG = self.location.pathname.indexOf('/staging/') > -1;
 if (STG) CACHE += '-staging';
