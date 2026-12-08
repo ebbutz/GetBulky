@@ -1,6 +1,6 @@
 # PRD: HIIT tracking, v1 prototype
 
-Status: v1 and v1.1 on staging, waiting for Berta's test in a real session (8 Dec 2026).
+Status: v1, v1.1 and v1.2 on staging, waiting for Berta's test in a real session (8 Dec 2026).
 Approach: iterative. Ship the smallest useful version, test it in one session, then improve.
 
 ## 1. Problem
@@ -9,7 +9,7 @@ HIIT sessions are saved only as "Other workout" with date, minutes and km. Berta
 ## 2. Users and situations
 One user (Berta), iPhone 7, iOS 15, Safari home-screen app.
 - **Class**: a trainer decides the content. Logged afterwards.
-- **Own HIIT**: Berta picks exercises, work time, rest time, rounds and a longer rest between rounds. Planned right before, run live in the gym.
+- **Own HIIT** (called **Solo** in the app): Berta picks exercises, work time, rest time, rounds and a longer rest between rounds. Planned right before, run live in the gym.
 
 ## 3. Goals and success metric
 - Every HIIT session is logged with type (class or own), duration and rounds.
@@ -30,6 +30,9 @@ Reps, heart rate / watch, trends or charts for HIIT, editing a saved HIIT sessio
 | GH-008 | v1.1: As Berta, I pick exercises from a list. | Each exercise is a dropdown of HIIT exercises (starter list) plus "+ New exercise…", which adds the name to the list for next time. |
 | GH-009 | v1.1: As Berta, I repeat or edit last time's HIIT. | HIIT card shows "Same as last time" (starts at once, with a summary line) and "Edit last time's plan" (opens the planner prefilled). |
 | GH-010 | v1.1: As Berta, I open the details of an own HIIT. | Recent activity shows an Overview button for own HIIT: duration, rounds done of planned, work and rest time, % on exercises, exercises with kg, per round plan vs actual work and rest, and "Do this workout again". |
+| GH-011 | v1.2: As Berta, I choose Class or Solo first. | Picking a HIIT type shows Class / Solo. Class shows date, duration and rounds and saves as a class. Solo shows the plan options and a link to log a solo workout without the timer. |
+| GH-012 | v1.2: As Berta, I can start a new plan. | Solo offers "New plan" (empty planner, 4 rounds of 40/20 s, 60 s between rounds) next to "Same as last time" and "Edit last time's plan". |
+| GH-013 | v1.2: As Berta, I see if I did everything as planned. | Overview of a solo workout says whether all rounds and exercises were done, counts exercises at full time, cut short (more than 2 s or 10% under plan) and not done, and compares work and rest time with the plan. Each round lists every exercise with actual / planned seconds and its rest. |
 | GH-006 | As Berta, I see how much I worked vs rested. | Own HIIT in Recent activity shows duration, full rounds done and "N% on exercises". |
 
 ## 6. User flow
@@ -37,7 +40,7 @@ Start → HIIT tile → either log a class (form) or Plan my own intervals → S
 
 ## 7. Data
 New in `db.oth` entries (all optional, old backups unchanged):
-`cls: 1` (class), `rounds`, `own: 1`, `ws` (work sec), `bs` (rest sec), `rw`/`rb` (work/rest sec per round), `plan {ex:[{n, w?}], rd:[{work, rest, rr}]}` (v1 plans with one `work, rest, rounds, rr` still read). HIIT exercise names in `db.hx`.
+`cls: 1` (class), `rounds`, `own: 1`, `ws` (work sec), `bs` (rest sec), `rw`/`rb` (work/rest sec per round), `lg` (phase log `[kind, exercise, round, sec]`, kind w/r/R), `plan {ex:[{n, w?}], rd:[{work, rest, rr}]}` (v1 plans with one `work, rest, rounds, rr` still read). HIIT exercise names in `db.hx`.
 A running own HIIT lives in `db.hl` so it survives a reload.
 
 ## 8. Technical notes
