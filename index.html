@@ -112,6 +112,7 @@ body.gym .bd .sil{fill:rgba(255,255,255,.1);stroke:rgba(255,255,255,.22)}
 body.gym .bd .m{fill:rgba(255,255,255,.14);fill-opacity:1}
 body.gym .bd text{fill:var(--bl)}
 body.ready,body.ready #app{background:var(--berry)}
+body.ready .early{color:#fff;border-color:rgba(255,255,255,.5)}
 .lbl{font-size:12px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--bl)}
 .gnav{display:flex;align-items:center;justify-content:space-between;margin:4px 0 14px}
 .gnav b{display:block;font-size:17px}.gnav small{font-size:12px;color:var(--bl)}
@@ -255,7 +256,7 @@ body.gym details summary{color:var(--bl);font-size:14px;padding:6px 0}
     if (!mt || pr.mt === mt) return ' · ' + esc(mtName(pr.mt));
     return mtSets(pr, mt) !== pr.sets ? ' · ≈ from ' + esc(mtName(pr.mt)) : ' · on ' + esc(mtName(pr.mt));
   }
-  var owSel = '', actLimit = 3, sumId = null, sumMode = 'trends', needTop = false, importMsg = '';
+  var hp = null, actx = null, owSel = '', actLimit = 3, sumId = null, sumMode = 'trends', needTop = false, importMsg = '';
 
   function mKnown(id) { for (var i = 0; i < MUS.length; i++) if (MUS[i][0] === id) return true; return false; }
   function mName(id) { for (var i = 0; i < MUS.length; i++) if (MUS[i][0] === id) return MUS[i][1]; return id; }
@@ -443,10 +444,12 @@ body.gym details summary{color:var(--bl);font-size:14px;padding:6px 0}
     } else h += '<div class="card mute">No trainings yet. Add one under Setup first.</div>';
     for (i = 0; i < db.wt.length; i++) if (!bm || db.wt[i].id !== bm.id) oth += '<button data-a="pickOther" data-id="' + db.wt[i].id + '"' + (db.wt[i].id === owSel ? ' class="on"' : '') + '><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + ICO[wtIcon(db.wt[i].name)] + '</svg>' + esc(db.wt[i].name) + '</button>';
     if (oth) h += '<div class="tt">' + oth + (oth.split('<button').length % 3 === 0 ? '<span style="width:31.5%"></span>' : '') + '</div>';
-    if (ty) {
-      h += '<div class="card"><b>' + esc(ty.name) + '</b><label>Date and time</label><input type="datetime-local" id="owStart" value="' + inputTime(Date.now()) + '">' +
+    if (ty && hp) h += hpHtml();
+    else if (ty) {
+      h += '<div class="card"><b>' + esc(ty.name) + '</b>' + (isHi(ty) ? '<button class="full" data-a="hpOpen">Plan my own intervals</button><div class="mute" style="margin:14px 0 0">Or log a workout you already did:</div>' : '') + '<label>Date and time</label><input type="datetime-local" id="owStart" value="' + inputTime(Date.now()) + '">' +
         '<div class="two"><div><label>Duration (min, optional)</label><input id="owMin" type="number" inputmode="numeric"></div>' +
         '<div><label>Distance (km, optional)</label><input id="owKm" type="text" inputmode="decimal" autocomplete="off"></div></div>' +
+        (isHi(ty) ? '<div class="two"><div><label>Rounds (optional)</label><input id="owRd" type="number" inputmode="numeric"></div><div><label>&nbsp;</label><label style="margin:8px 0 0"><input type="checkbox" id="owCls" checked style="width:auto"> It was a class</label></div></div>' : '') +
         '<button class="full" data-a="addOther">Save workout</button><button class="full sec" data-a="clearOther">Cancel</button></div>';
     }
     h += '<button class="addt" data-a="newWt">+ Add a workout type</button>';
@@ -474,7 +477,7 @@ body.gym details summary{color:var(--bl);font-size:14px;padding:6px 0}
           (isBM(x) ? '<button class="sec" data-a="openSum" data-id="' + x.id + '">Overview</button>' : '') + '</div>';
       } else {
         x = items[i].o;
-        h += '<div class="card row"><div><b>' + esc(x.name) + '</b><div class="mute">' + whenTxt(x.start) + (x.min ? ' \u00b7 ' + x.min + ' min' : '') + (x.km ? ' \u00b7 ' + x.km + ' km' : '') + '</div></div>' +
+        h += '<div class="card row"><div><b>' + esc(x.name) + '</b><div class="mute">' + whenTxt(x.start) + (x.min ? ' \u00b7 ' + x.min + ' min' : '') + (x.km ? ' \u00b7 ' + x.km + ' km' : '') + hiTxt(x) + '</div></div>' +
           '<button class="del" data-a="delOther" data-id="' + x.id + '">\u2715</button></div>';
       }
     }
@@ -925,13 +928,76 @@ body.gym details summary{color:var(--bl);font-size:14px;padding:6px 0}
     var s, run;
     if (tab !== 'train' || (sumId && byId(db.ses, sumId))) return tab;
     if (doneId && byId(db.ses, doneId)) return 'done';
+    if (db.hl) return 'hiit:' + db.hl.ph;
     s = activeSes(); if (!s) return 'start';
     run = activeRun(s);
     return run ? run.id + ':' + run.sets.length + ':' + phase(run) : 'pick';
   }
+  /* ---------- HIIT intervals (v1 prototype) ---------- */
+  function isHi(ty) { return wtIcon(ty.name) === 'bolt'; }
+  function hiTxt(x) {
+    var t = (x.cls ? ' · class' : '') + (x.rounds ? ' · ' + x.rounds + (x.rounds === 1 ? ' round' : ' rounds') : '');
+    if (x.own && x.ws + x.bs > 0) t += ' · ' + Math.round(x.ws / (x.ws + x.bs) * 100) + '% on exercises';
+    return t;
+  }
+  // phases in order: g = get ready, w = work, r = rest, R = rest between rounds
+  function hSeq(p) {
+    var o = [{ k: 'g', d: 10, i: 0, r: 0 }], r, i;
+    for (r = 0; r < p.rounds; r++) for (i = 0; i < p.ex.length; i++) {
+      o.push({ k: 'w', d: p.work, i: i, r: r });
+      if (i < p.ex.length - 1) { if (p.rest > 0) o.push({ k: 'r', d: p.rest, i: i + 1, r: r }); }
+      else if (r < p.rounds - 1 && p.rr > 0) o.push({ k: 'R', d: p.rr, i: 0, r: r + 1 });
+    }
+    return o;
+  }
+  function beep(n) {
+    if (!actx) return;
+    try { for (var i = 0; i < n; i++) { var o = actx.createOscillator(), g = actx.createGain(), t0 = actx.currentTime + i * 0.25; o.frequency.value = 880; g.gain.value = 0.4; o.connect(g); g.connect(actx.destination); o.start(t0); o.stop(t0 + 0.15); } } catch (e) {}
+  }
+  // iOS only plays sound after a tap, so every tap in the timer (re)unlocks it
+  function audioOn() { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.resume) actx.resume(); } catch (e) {} }
+  // close the current phase at time e: work time and rest time are what actually passed
+  function hNext(e) {
+    var h = db.hl, q = hSeq(h.plan), c = q[h.ph], sec = Math.max(0, (e - h.t) / 1000);
+    if (c.k === 'w') { h.ws += sec; if (c.i === h.plan.ex.length - 1) h.rounds = c.r + 1; } else if (c.k !== 'g') h.bs += sec;
+    h.ph++; h.t = e;
+    if (h.ph >= q.length) { hEnd(e); beep(3); } else beep(q[h.ph].k === 'w' ? 2 : 1);
+  }
+  function hEnd(e) {
+    var h = db.hl;
+    db.oth.push({ id: h.id, wt: h.wt, name: h.name, start: h.start, min: Math.max(1, Math.round((e - h.start) / 60000)), own: 1, rounds: h.rounds, ws: Math.round(h.ws), bs: Math.round(h.bs), plan: h.plan });
+    db.hl = null; needTop = true;
+  }
+  // catches up after the phone was locked or the app was in the background
+  function hAdv(now) { var ch = false, c; while (db.hl) { c = hSeq(db.hl.plan)[db.hl.ph]; if (now < db.hl.t + c.d * 1000) break; hNext(db.hl.t + c.d * 1000); ch = true; } return ch; }
+  function lastPlan(wt) { for (var i = db.oth.length - 1; i >= 0; i--) if (db.oth[i].own && db.oth[i].wt === wt) return db.oth[i].plan; return null; }
+  function hpRead() {
+    if (!$('hpW')) return;
+    var ex = [], r = document.querySelectorAll('[data-hpn]'), i, w;
+    for (i = 0; i < r.length; i++) { w = num($('hpk' + i).value); ex.push(isNaN(w) || w <= 0 ? { n: trim(r[i].value) } : { n: trim(r[i].value), w: w }); }
+    hp = { ex: ex, work: parseInt($('hpW').value, 10), rest: parseInt($('hpR').value, 10), rounds: parseInt($('hpN').value, 10), rr: parseInt($('hpRR').value, 10) };
+  }
+  function hpHtml() {
+    var h = '<div class="card"><b>Plan my own intervals</b><div class="two" style="margin-top:6px"><div><label>Work (sec)</label><input id="hpW" type="number" inputmode="numeric" value="' + hp.work + '"></div><div><label>Rest (sec)</label><input id="hpR" type="number" inputmode="numeric" value="' + hp.rest + '"></div>' +
+      '<div><label>Rounds</label><input id="hpN" type="number" inputmode="numeric" value="' + hp.rounds + '"></div><div><label>Rest between rounds (sec)</label><input id="hpRR" type="number" inputmode="numeric" value="' + hp.rr + '"></div></div>' +
+      '<label>Exercises, in order (kg optional)</label>', i;
+    for (i = 0; i < hp.ex.length; i++) h += '<div class="row" style="margin-bottom:6px"><input data-hpn="' + i + '" value="' + esc(hp.ex[i].n) + '" placeholder="Exercise" style="flex:1"><input id="hpk' + i + '" type="text" inputmode="decimal" autocomplete="off" value="' + (hp.ex[i].w || '') + '" placeholder="kg" style="width:64px;margin-left:6px"><button class="del" data-a="hpDel" data-i="' + i + '" aria-label="Remove">✕</button></div>';
+    return h + '<button class="addt" data-a="hpAdd" style="margin-top:4px">+ Add exercise</button>' +
+      '<button class="full" data-a="hpGo">Start intervals</button><button class="full sec" data-a="hpClose">Cancel</button></div>';
+  }
+  function hiView() {
+    var h = db.hl, q = hSeq(h.plan), c = q[h.ph], x = h.plan.ex[c.i], nx = q[h.ph + 1], el = (Date.now() - h.t) / 1000, lab = { g: 'Get ready', w: 'Work', r: 'Rest', R: 'Rest between rounds' }[c.k], o;
+    o = '<div class="topbar"><i id="hbar" style="width:' + Math.min(100, el / c.d * 100) + '%"></i></div><div class="gnav"><div><b>' + esc(h.name) + '</b><small>Round ' + (c.r + 1) + ' of ' + h.plan.rounds + '</small></div><button class="lnk" data-a="hCancel" aria-label="Cancel" style="font-size:24px;padding:4px 8px">✕</button></div>' +
+      '<div class="ctr"><div class="lbl" style="color:#fff">' + lab + '</div><div class="big" id="ht">' + mmss(Math.max(0, c.d - el)) + '</div>' +
+      '<div style="font-size:28px;font-weight:700;margin-top:10px">' + (c.k === 'w' ? '' : 'Up next: ') + esc(x.n) + '</div>' + (x.w ? '<div style="font-size:20px">' + x.w + ' kg</div>' : '') + '</div>';
+    if (c.k === 'w' && nx) o += '<div class="gcard row" style="margin-top:22px;padding:14px 16px"><span class="lbl">Then</span><b style="flex:1;margin-left:14px">' + (nx.k === 'w' ? '' : (nx.k === 'R' ? 'round rest, ' : 'rest, ')) + esc(h.plan.ex[nx.i].n) + '</b></div>';
+    return o + '<button class="wbtn" data-a="hSkip" style="margin-top:28px">' + (c.k === 'w' ? 'Done, next' : 'Skip rest') + '</button><button class="early" data-a="hFinish">Finish workout now</button>';
+  }
+
   function trainView() {
     var s = activeSes();
     if (doneId && byId(db.ses, doneId)) return doneView(byId(db.ses, doneId));
+    if (db.hl) return hiView();
     return s ? gymView(s) : startHtml() + actHtml();
   }
 
@@ -1031,8 +1097,10 @@ body.gym details summary{color:var(--bl);font-size:14px;padding:6px 0}
   function render() {
     var gym = tab === 'train' && !(sumId && byId(db.ses, sumId)) && ((doneId && byId(db.ses, doneId)) || activeSes()), run = gym && !doneId ? activeRun(activeSes()) : null;
     $('app').innerHTML = tab === 'train' ? (sumId && byId(db.ses, sumId) ? sumHtml(byId(db.ses, sumId)) : trainView()) : tab === 'progress' ? progressView() : setupView();
-    document.body.className = gym ? 'gym' + (run && phase(run) === 'ready' ? ' ready' : '') : '';
-    document.documentElement.className = gym ? 'gymh' + (run && phase(run) === 'ready' ? ' ready' : '') : '';
+    var rd = run && phase(run) === 'ready';
+    if (tab === 'train' && db.hl) { gym = true; rd = /[rR]/.test(hSeq(db.hl.plan)[db.hl.ph].k); }
+    document.body.className = gym ? 'gym' + (rd ? ' ready' : '') : '';
+    document.documentElement.className = gym ? 'gymh' + (rd ? ' ready' : '') : '';
     var t = [['train', 'Train'], ['progress', 'Progress'], ['setup', 'Setup']], h = '';
     for (var i = 0; i < t.length; i++) h += '<button data-tab="' + t[i][0] + '"' + (tab === t[i][0] ? ' class="on"' : '') + '>' + t[i][1] + '</button>';
     $('tabs').innerHTML = h;
@@ -1043,7 +1111,9 @@ body.gym details summary{color:var(--bl);font-size:14px;padding:6px 0}
   }
   function tick() {
     var s = activeSes(), run, el, x, a;
+    if (db.hl && hAdv(Date.now())) save();
     if (screenKey() !== curKey) { needTop = true; render(); return; }
+    if (db.hl && $('ht')) { x = hSeq(db.hl.plan)[db.hl.ph]; el = (Date.now() - db.hl.t) / 1000; $('ht').textContent = mmss(Math.max(0, x.d - el)); $('hbar').style.width = Math.min(100, el / x.d * 100) + '%'; }
     if (!s) return;
     if ($('elap')) $('elap').textContent = elapTxt(s);
     run = activeRun(s);
@@ -1076,8 +1146,8 @@ body.gym details summary{color:var(--bl);font-size:14px;padding:6px 0}
     openTrends: function () { sumId = doneId; sumMode = 'trends'; doneId = null; needTop = true; },
     closeDone: function () { doneId = null; needTop = true; },
     editHero: function () { heroEdit = !heroEdit; },
-    pickOther: function (el) { var id = el.getAttribute('data-id'); owSel = owSel === id ? '' : id; },
-    clearOther: function () { owSel = ''; },
+    pickOther: function (el) { var id = el.getAttribute('data-id'); owSel = owSel === id ? '' : id; hp = null; },
+    clearOther: function () { owSel = ''; hp = null; },
     newWt: function () { var n = trim(prompt('Name of the new workout type') || ''); if (!n) return false; var id = uid(); db.wt.push({ id: id, name: n }); owSel = id; },
     ack: function () { var r = activeRun(activeSes()); if (r) r.ack = r.sets.length; },
     editLast: function () { var r = activeRun(activeSes()); pre = r.sets.pop(); r.ack = r.sets.length; },
@@ -1150,9 +1220,27 @@ body.gym details summary{color:var(--bl);font-size:14px;padding:6px 0}
       if (!ty || isNaN(t)) { alert('Select a workout type and enter a date and time.'); return false; }
       if (m !== null && (isNaN(m) || m <= 0)) { alert('The duration is optional, but if you enter one it must be above 0.'); return false; }
       if (km !== null && (isNaN(km) || km <= 0)) { alert('The distance is optional, but if you enter one it must be above 0.'); return false; }
-      var o = { id: uid(), wt: ty.id, name: ty.name, start: t, min: m }; if (km !== null) o.km = km;
+      var o = { id: uid(), wt: ty.id, name: ty.name, start: t, min: m }, rd = $('owRd') ? parseInt($('owRd').value, 10) : NaN; if (km !== null) o.km = km;
+      if (rd > 0) o.rounds = rd; if ($('owCls') && $('owCls').checked) o.cls = 1;
       db.oth.push(o); owSel = '';
     },
+    hpOpen: function () { var l = lastPlan(owSel); hp = l ? JSON.parse(JSON.stringify(l)) : { ex: [{ n: '' }], work: 40, rest: 20, rounds: 4, rr: 60 }; },
+    hpAdd: function () { hpRead(); hp.ex.push({ n: '' }); return render(), false; },
+    hpDel: function (el) { hpRead(); hp.ex.splice(parseInt(el.getAttribute('data-i'), 10), 1); if (!hp.ex.length) hp.ex.push({ n: '' }); return render(), false; },
+    hpClose: function () { hp = null; },
+    hpGo: function () {
+      var ty = byId(db.wt, owSel), i, now = Date.now();
+      hpRead(); hp.ex = hp.ex.filter(function (x) { return x.n; });
+      if (!hp.ex.length) { hp.ex.push({ n: '' }); alert('Add at least one exercise.'); return render(), false; }
+      if (!(hp.work > 0) || !(hp.rounds > 0) || !(hp.rest >= 0) || !(hp.rr >= 0)) { alert('Work and rounds must be above 0, rests 0 or more.'); return render(), false; }
+      if (activeSes()) { alert('Finish your training first.'); return false; }
+      audioOn();
+      db.hl = { id: uid(), wt: ty.id, name: ty.name, start: now, plan: hp, ph: 0, t: now, ws: 0, bs: 0, rounds: 0 };
+      hp = null; owSel = ''; needTop = true;
+    },
+    hSkip: function () { audioOn(); hNext(Date.now()); },
+    hFinish: function () { if (!confirm('Finish now? The time so far is saved.')) return false; var h = db.hl, c = hSeq(h.plan)[h.ph], sec = (Date.now() - h.t) / 1000; if (c.k === 'w') h.ws += sec; else if (c.k !== 'g') h.bs += sec; hEnd(Date.now()); },
+    hCancel: function () { if (!confirm('Cancel this workout? Nothing is saved.')) return false; db.hl = null; needTop = true; },
     moreAct: function () { actLimit = Math.min(10, actLimit + 3); },
     lessAct: function () { actLimit = 3; },
     addMt: function () { var n = trim($('nmtName').value); if (!n) { alert('Enter a name.'); return false; } db.mt.push({ id: uid(), name: n }); },
