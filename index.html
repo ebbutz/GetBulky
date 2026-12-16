@@ -730,7 +730,7 @@ body.gym details summary{color:var(--bl);font-size:14px;padding:6px 0}
     var a = analyze(s), i, sets = 0, mins = s.end ? Math.round((s.end - s.start) / 60000) : 0, w = s.warmups || [], h, r;
     for (i = 0; i < a.ex.length; i++) sets += a.ex[i].run.sets.length;
     h = sumHead(s, 'overview') + '<div class="card"><div class="stats c2">' + statc('dumb', a.ex.length, 'Exercises') + statc('layers', sets, 'Sets') + statc('bars', volOf(a) + ' kg', 'Volume') + statc('clock', mins > 0 ? mins + ' min' : '\u2013', 'Duration') + '</div></div>' +
-      sesMusHtml(s) + '<h2>What you did</h2>';
+      sesMusHtml(s) + '<h2>What you did</h2>' + (FEEL[s.feel] ? tile('up', 'Felt ' + FEEL[s.feel][0].toLowerCase(), esc(FEEL[s.feel][1]), '', true) : '');
     for (i = 0; i < w.length; i++) h += tile('flame', 'Warm-up', esc(warmLine(w[i])), '', true);
     for (i = 0; i < a.ex.length; i++) { r = a.ex[i].run; h += tile('check', a.ex[i].name, r.sets.length + (r.sets.length === 1 ? ' set' : ' sets') + ' \u00b7 ' + esc(setsText(r.sets)), '', true); }
     return h + '<button class="full" data-a="closeSum">Close</button>';
@@ -765,7 +765,7 @@ body.gym details summary{color:var(--bl);font-size:14px;padding:6px 0}
   }
   function setsText(sets) { return sets.map(setTxt).join(', '); }
   /* ---------- gym mode ---------- */
-  var wuSel = '', heroEdit = false, PEN = '<svg viewBox="0 0 24 24" style="width:18px;height:18px" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>', pre = null, doneId = null, curKey = '';
+  var wuSel = '', heroEdit = false, PEN = '<svg viewBox="0 0 24 24" style="width:18px;height:18px" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>', pre = null, doneId = null, feelQ = false, curKey = '';
   function pad2(n) { return (n < 10 ? '0' : '') + n; }
   function elapTxt(s) { var m = Math.max(0, Math.floor((Date.now() - s.start) / 60000)); return Math.floor(m / 60) + ':' + pad2(m % 60) + ' elapsed'; }
   function gnav(s, btn) { return '<div class="gnav"><div><b>' + esc(s.name) + '</b><small id="elap">' + elapTxt(s) + '</small></div>' + btn + '</div>'; }
@@ -917,7 +917,19 @@ body.gym details summary{color:var(--bl);font-size:14px;padding:6px 0}
   }
   function fmtVol(v) { return v >= 1000 ? (Math.round(v / 100) / 10) + ' t' : v + ' kg'; }
   function badge(d, unit, fmt) { return d === 0 ? '<em>= same</em>' : '<em class="up">' + (d > 0 ? '▲ ' : '▼ ') + (fmt ? fmt(Math.abs(d)) : Math.abs(d) + (unit || '')) + '</em>'; }
+  var FEEL = { 3: ['Strong', 'Weights felt light, could do more'], 2: ['Normal', 'About as usual'], 1: ['Weak', 'Tired, everything felt heavy'] };
+  function feelIco(n, sz) {
+    var b = '', q = [[3, 14, 5], [10, 9, 10], [17, 4, 15]], i;
+    for (i = 0; i < 3; i++) b += '<rect x="' + q[i][0] + '" y="' + q[i][1] + '" width="5" height="' + q[i][2] + '" rx="1.5" fill="' + (i < n ? '#E9A6C4' : 'rgba(255,255,255,.22)') + '"/>';
+    return '<svg viewBox="0 0 25 20" style="flex:none;width:' + sz + 'px;height:' + (sz * 0.8) + 'px">' + b + '</svg>';
+  }
+  function feelView(s) {
+    var h = '<div class="ctr" style="padding-top:36px"><div class="lbl">' + esc(s.name) + ' · finished</div><div style="font-size:30px;font-weight:700;line-height:36px;margin-top:14px">How strong did<br>you feel today?</div></div><div style="margin-top:28px">', n;
+    for (n = 3; n >= 1; n--) h += '<button class="gcard row" data-a="setFeel" data-v="' + n + '" style="width:100%;text-align:left;color:#fff;border-radius:18px;padding:16px 18px;margin:0 0 12px"><span style="margin-right:16px;display:flex">' + feelIco(n, 36) + '</span><span style="flex:1"><b style="font-size:20px;display:block">' + FEEL[n][0] + '</b><span style="font-size:14px;color:var(--bl)">' + FEEL[n][1] + '</span></span></button>';
+    return h + '</div><div class="ctr" style="margin-top:16px"><button class="ulink" data-a="skipFeel">Skip</button></div>';
+  }
   function doneView(s) {
+    if (feelQ) return feelView(s);
     var st = trState(s), a = analyze(s), prev = null, pa, i, sets = 0, psets = 0, vol = volOf(a), pv, mins = Math.round((s.end - s.start) / 60000), pm, h, mu = sesMus(s), v = {}, sub = mins + ' min';
     for (i = db.ses.length - 1; i >= 0; i--) if (db.ses[i] !== s && db.ses[i].tid === s.tid && db.ses[i].end && db.ses[i].start < s.start) { prev = db.ses[i]; break; }
     for (i = 0; i < a.ex.length; i++) sets += a.ex[i].run.sets.length;
@@ -929,7 +941,8 @@ body.gym details summary{color:var(--bl);font-size:14px;padding:6px 0}
     for (i = 0; i < mu.list.length; i++) if (mu.max > 0) v[mu.list[i].id] = mu.list[i].v / mu.max;
     h = '<div class="ctr"><div class="lbl">' + esc(s.name) + ' · ' + st.n + ' of ' + st.total + ' done</div>' +
       '<svg viewBox="0 0 96 96" style="width:120px;height:120px;margin:12px auto"><circle cx="48" cy="48" r="40" fill="none" stroke="#E9A6C4" stroke-width="10"/><path d="M33 49l10 10 20-22" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
-      '<b style="font-size:28px;display:block">Great work!</b><div class="mute">' + sub + '</div></div>' +
+      '<b style="font-size:28px;display:block">Great work!</b><div class="mute">' + sub + '</div>' +
+      (FEEL[s.feel] ? '<button data-a="askFeel" style="display:inline-flex;align-items:center;background:rgba(255,255,255,.1);color:#fff;border-radius:12px;padding:6px 12px;margin-top:10px">' + feelIco(s.feel, 18) + '<b style="font-size:14px;margin:0 8px">Felt ' + FEEL[s.feel][0].toLowerCase() + '</b><span style="font-size:13px;color:var(--bl);text-decoration:underline">change</span></button>' : '') + '</div>' +
       '<div class="lbl" style="margin:18px 4px 8px">' + (prev ? 'Vs last ' + esc(prev.name) + ' · ' + dLbl(prev.start) : 'Today') + '</div><div class="gstats">' +
       '<div><b>' + sets + '</b><small>sets</small>' + (prev ? badge(sets - psets) : '') + '</div>' +
       '<div><b>' + fmtVol(vol) + '</b><small>volume</small>' + (prev ? badge(vol - pv, '', fmtVol) : '') + '</div>' +
@@ -1230,10 +1243,13 @@ body.gym details summary{color:var(--bl);font-size:14px;padding:6px 0}
     finishSes: function () {
       var s = activeSes(), o = trState(s).open.length;
       if (o && !confirm('Finish now? ' + o + (o === 1 ? ' exercise is' : ' exercises are') + ' still open.')) return false;
-      endRun(s); s.end = Date.now(); doneId = s.id; sumId = null; needTop = true;
+      endRun(s); s.end = Date.now(); doneId = s.id; feelQ = true; sumId = null; needTop = true;
     },
     openTrends: function () { sumId = doneId; sumMode = 'trends'; doneId = null; needTop = true; },
     closeDone: function () { doneId = null; needTop = true; },
+    setFeel: function (el) { byId(db.ses, doneId).feel = parseInt(el.getAttribute('data-v'), 10); feelQ = false; needTop = true; },
+    skipFeel: function () { feelQ = false; needTop = true; },
+    askFeel: function () { feelQ = true; needTop = true; },
     editHero: function () { heroEdit = !heroEdit; },
     pickOther: function (el) { var id = el.getAttribute('data-id'); owSel = owSel === id ? '' : id; hp = null; hiMode = ''; },
     clearOther: function () { owSel = ''; hp = null; hiMode = ''; },
