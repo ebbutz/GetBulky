@@ -112,6 +112,14 @@ body.gym .bd .sil{fill:rgba(255,255,255,.1);stroke:rgba(255,255,255,.22)}
 body.gym .bd .m{fill:rgba(255,255,255,.14);fill-opacity:1}
 body.gym .bd text{fill:var(--bl)}
 body.ready,body.ready #app{background:var(--berry)}
+/* rest screen: light, so it reads differently from logging */
+html.rest,body.rest,body.rest #app{background:var(--bg);color:var(--ink)}
+body.rest{--bl:var(--mute);--mm:var(--accent)}
+body.rest .gcard{background:var(--card);border:1px solid var(--line)}
+body.rest .big{color:var(--acc)}
+body.rest .topbar{background:var(--line)}body.rest .topbar i{background:var(--acc)}
+body.rest .ulink{color:var(--acc)}
+body.rest .bd .sil{fill:var(--bg);stroke:var(--line)}body.rest .bd .m{fill:var(--line);fill-opacity:.55}
 
 .hck{display:flex;align-items:center;padding:7px 0;border-top:1px solid var(--line);font-size:15px;margin-top:6px}.hck span{width:22px;font-weight:700;color:var(--berry)}.hck b{flex:1;font-weight:600}.hck em{font-style:normal;color:var(--mute);font-size:13px}.hck.short span,.hck.miss span{color:var(--mute)}.hck.miss b{color:var(--mute)}
 .hib{display:flex;margin:10px 0 4px}.hib button{flex:1;background:var(--card);color:var(--acc);border:1.5px solid var(--acc);border-radius:14px;padding:12px 8px;font-size:17px;font-weight:700}.hib button+button{margin-left:10px}.hib small{display:block;font-size:12px;font-weight:400;color:var(--mute);margin-top:4px}.hib button.on{background:var(--acc);color:#fff}.hib button.on small{color:#fff}
@@ -1178,10 +1186,10 @@ body.gym details summary{color:var(--bl);font-size:14px;padding:6px 0}
   function render() {
     var gym = tab === 'train' && !(sumId && byId(db.ses, sumId)) && ((doneId && byId(db.ses, doneId)) || activeSes()), run = gym && !doneId ? activeRun(activeSes()) : null;
     $('app').innerHTML = tab === 'train' ? (sumId && byId(db.ses, sumId) ? sumHtml(byId(db.ses, sumId)) : trainView()) : tab === 'progress' ? progressView() : setupView();
-    var rd = run && phase(run) === 'ready';
+    var rd = run && phase(run) === 'ready', rs = run && phase(run) === 'rest' ? ' rest' : '';
     if (tab === 'train' && db.hl) { gym = true; rd = /[rR]/.test(hSeq(db.hl.plan)[db.hl.ph].k); }
-    document.body.className = gym ? 'gym' + (rd ? ' ready' : '') : '';
-    document.documentElement.className = gym ? 'gymh' + (rd ? ' ready' : '') : '';
+    document.body.className = gym ? 'gym' + (rd ? ' ready' : rs) : '';
+    document.documentElement.className = gym ? 'gymh' + (rd ? ' ready' : rs) : '';
     var t = [['train', 'Train'], ['progress', 'Progress'], ['setup', 'Setup']], h = '';
     for (var i = 0; i < t.length; i++) h += '<button data-tab="' + t[i][0] + '"' + (tab === t[i][0] ? ' class="on"' : '') + '>' + t[i][1] + '</button>';
     $('tabs').innerHTML = h;

@@ -36,6 +36,16 @@ The single source of truth for GetBulky's colours. Update this file whenever the
 | Error (Crimson) | `#A3123A` | Errors | `#F8DDE4` | `GetBulky/Error`, `GetBulky/Tint/Error` |
 | Info (Lavender) | `#8C7BB8` | Information. Text on it is Ink, never white. | `#EDE8F6` | `GetBulky/Info`, `GetBulky/Tint/Info` |
 
+## Gym mode screens
+
+Each training phase has its own background so you can tell at a glance where you are.
+
+| Screen | Background | Text |
+|---|---|---|
+| Log set (active) | Primary dark `#4A1D56` | White, Blush labels |
+| Rest (timer running) | Background `#FBF5F8`, white cards | Ink, Muted labels, timer and bar in Primary |
+| Rest done (Ready) | Success `#D5367B` | White |
+
 ## Contrast (WCAG AA)
 
 Normal text needs 4.5:1. Large text (the 56 px bold timer) needs 3:1.
@@ -59,6 +69,8 @@ Normal text needs 4.5:1. Large text (the 56 px bold timer) needs 3:1.
 **Rule:** never put white text on Warning (2.60:1) or Info (3.72:1).
 
 ## Change log
+
+- **2026-12-16:** Rest screen made light (Background, white cards, Primary timer) so it differs from the dark log-set screen. Berta picked this as "V1 Light rest" from three Sketch versions.
 
 - **2026-12-02:** Contrast fixes approved. Berry (Success and Secondary) changed from `#D63A7E` to `#D5367B`, Muted from `#8A7690` to `#7E6B84`, and text on Warning and Info is now Ink.
 
