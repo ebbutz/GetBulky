@@ -31,6 +31,7 @@ button.full{width:100%;margin-top:10px}
 .hd b{display:block;font-size:20px}
 .hd span{font-size:13px;color:var(--bl)}
 .hd button{background:transparent;color:#fff;border:1.5px solid rgba(255,255,255,.5);border-radius:18px;flex:none;margin-left:10px}
+.hd .ibtn{background:rgba(255,255,255,.14);border:0;border-radius:50%}
 .seg{display:flex;margin:0 0 14px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card)}
 .seg button{flex:1;background:transparent;color:var(--mute);border-radius:0;padding:11px 0}
 .seg button.on{background:var(--acc);color:#fff}
@@ -709,7 +710,7 @@ body.gym details summary{color:var(--bl);font-size:14px;padding:6px 0}
   }
   function sgn(x) { return x === null ? '' : (x > 0.5 ? 'pos' : (x < -0.5 ? 'neg' : '')); }
   function sumHead(s, mode) {
-    return '<div class="hd"><div><b>Training summary</b><span>' + esc(s.name) + ' \u00b7 ' + fmtDate(s.start) + '</span></div><button data-a="closeSum">Close</button></div>' +
+    return '<div class="hd"><div><b>Training summary</b><span>' + esc(s.name) + ' \u00b7 ' + fmtDate(s.start) + '</span></div><button class="ibtn" data-a="closeSum" aria-label="Close">\u2715</button></div>' +
       '<div class="seg"><button class="' + (mode === 'overview' ? 'on' : '') + '" data-a="sumOverview">Overview</button><button class="' + (mode === 'trends' ? 'on' : '') + '" data-a="sumTrends">Trends</button></div>';
   }
   function feelRow(s) {
@@ -876,7 +877,7 @@ body.gym details summary{color:var(--bl);font-size:14px;padding:6px 0}
   function logView(s, run) {
     var pr = lastRun(run.eid, s, run.mt), prev = mtSets(pr, run.mt), n = run.sets.length, R = rounds(run), lower = lowerEx(run.eid), cols, i, h, x;
     x = pre || (n ? run.sets[n - 1] : prevRound(prev, n)) || { w: '', r: '' };
-    h = '<div class="row" style="margin-bottom:10px"><button class="lnk" data-a="cancelSet" aria-label="Close" style="font-size:22px;padding:4px 8px">✕</button><b>Set ' + (n + 1) + (R ? ' of ' + R : '') + '</b><span style="width:40px"></span></div>' +
+    h = '<div class="row" style="margin-bottom:10px"><span style="width:42px"></span><b>Set ' + (n + 1) + (R ? ' of ' + R : '') + '</b><button class="ibtn" data-a="cancelSet" aria-label="Close">\u2715</button></div>' +
       sinceHtml(s, run) + '<div class="ctr"><b style="font-size:28px;display:block">' + esc(run.name) + '</b><div class="mute" style="font-size:14px">' + (rec(run) ? 'Target ' + esc(rec(run)) : '') + (lower ? (rec(run) ? ' · ' : '') + '↓ lower = stronger' : '') + (n && mtName(run.mt) ? ' · ' + esc(mtName(run.mt)) : '') + '</div></div>';
     if (!n && isMach(run.eid)) { h += '<div class="mts"><select id="mtSel" class="gsel" aria-label="Machine">'; for (i = 0; i < db.mt.length; i++) h += '<option value="' + db.mt[i].id + '"' + (run.mt === db.mt[i].id ? ' selected' : '') + '>' + esc(db.mt[i].name) + '</option>'; h += '</select></div>'; }
     if (prev || n) {
@@ -907,12 +908,12 @@ body.gym details summary{color:var(--bl);font-size:14px;padding:6px 0}
       '<div class="big" id="rt">' + mmss(run.rest) + '</div><div class="mute">minimum rest left</div></div>';
     if (m.p.length || m.s.length) h += '<div class="gcard ctr" style="margin-top:18px"><div class="lbl">Muscles you should feel</div>' + bodySvg(musV(m), 'max-width:150px') +
       '<b>' + esc(m.p.map(mName).join(' · ')) + '</b>' + (m.s.length ? '<div class="mute" style="font-size:13px">helper: ' + esc(m.s.map(mName).join(', ').toLowerCase()) + '</div>' : '') + '</div>';
-    h += '<div class="gcard row" style="padding:14px 16px"><span class="lbl">Next set</span><b style="flex:1;margin-left:14px">Set ' + (n + 1) + (R ? ' of ' + R : '') + '</b>' + (p ? '<span class="mute" style="font-size:13px">last time ' + esc(setTxt(p).replace('×', ' × ')) + '</span>' : '') + '</div>';
+    h += '<div class="gcard row" style="padding:14px 16px"><span class="lbl">Next set</span><b style="flex:1;margin-left:14px;white-space:nowrap">' + (R ? (n + 1) + '/' + R : 'Set ' + (n + 1)) + '</b>' + (p ? '<span class="mute" style="font-size:13px">last time ' + esc(setTxt(p).replace('×', ' × ')) + '</span>' : '') + '</div>';
     return h + '<div class="ctr"><button class="ulink" data-a="editLast">Edit last set</button></div>';
   }
   function readyView(s, run) {
     var n = run.sets.length, pr = lastRun(run.eid, s, run.mt), p = prevRound(mtSets(pr, run.mt), n);
-    return '<div class="row"><span></span><button class="lnk" data-a="ack" aria-label="Close" style="font-size:24px;padding:4px 8px">✕</button></div>' +
+    return '<div class="row"><span></span><button class="ibtn" data-a="ack" aria-label="Close">\u2715</button></div>' +
       '<div class="ctr"><div class="lbl" style="color:#fff">Rested <span id="rdn">' + mmss((Date.now() - run.sets[n - 1].t) / 1000) + '</span> · aim ' + mmss(run.rest) + '</div><b style="font-size:20px">' + esc(run.name) + '</b>' +
       '<div style="width:150px;height:150px;border-radius:50%;background:#fff;margin:36px auto 24px;display:flex;align-items:center;justify-content:center"><svg viewBox="0 0 24 24" style="width:84px;height:84px"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#D5367B" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>' +
       '<div style="font-size:40px;font-weight:700">Ready</div><div style="font-size:17px">Set ' + (n + 1) + (p ? ' · last time ' + esc(setLong(p)) : '') + '</div></div>' +
@@ -1047,7 +1048,7 @@ body.gym details summary{color:var(--bl);font-size:14px;padding:6px 0}
       '<button class="full sec" data-a="hpOpen">Edit last time’s plan</button><button class="full sec" data-a="hpNew">New plan</button>';
   }
   function hoView(o) {
-    var p = o.plan, q = rds(p), h = '<div class="hd"><div><b>HIIT overview</b><span>' + esc(o.name) + ' · ' + fmtDate(o.start) + '</span></div><button data-a="closeHo">Close</button></div>', i;
+    var p = o.plan, q = rds(p), h = '<div class="hd"><div><b>HIIT overview</b><span>' + esc(o.name) + ' · ' + fmtDate(o.start) + '</span></div><button class="ibtn" data-a="closeHo" aria-label="Close">\u2715</button></div>', i;
     h += '<div class="card"><div class="stats c2">' + statc('clock', o.min + ' min', 'Duration') + statc('layers', (o.rounds || 0) + ' of ' + q.length, 'Rounds') +
       statc('bolt', mmss(o.ws), 'Work') + statc('clock', mmss(o.bs), 'Rest') + '</div>' + (o.ws + o.bs > 0 ? '<div class="mute" style="margin-top:10px">Of the time you trained, ' + Math.round(o.ws / (o.ws + o.bs) * 100) + '% was work and ' + (100 - Math.round(o.ws / (o.ws + o.bs) * 100)) + '% rest.</div>' : '') + '</div>';
     if (o.lg) h += hoCheck(o);
@@ -1091,7 +1092,7 @@ body.gym details summary{color:var(--bl);font-size:14px;padding:6px 0}
   }
   function hiView() {
     var h = db.hl, q = hSeq(h.plan), c = q[h.ph], x = h.plan.ex[c.i], nx = q[h.ph + 1], el = (Date.now() - h.t) / 1000, lab = { g: 'Get ready', w: 'Work', r: 'Rest', R: 'Rest between rounds' }[c.k], o;
-    o = '<div class="topbar"><i id="hbar" style="width:' + Math.min(100, el / c.d * 100) + '%"></i></div><div class="gnav"><div><b>' + esc(h.name) + '</b><small>Round ' + (c.r + 1) + ' of ' + rds(h.plan).length + '</small></div><button class="lnk" data-a="hCancel" aria-label="Cancel" style="font-size:24px;padding:4px 8px">✕</button></div>' +
+    o = '<div class="topbar"><i id="hbar" style="width:' + Math.min(100, el / c.d * 100) + '%"></i></div><div class="gnav"><div><b>' + esc(h.name) + '</b><small>Round ' + (c.r + 1) + ' of ' + rds(h.plan).length + '</small></div><button class="ibtn" data-a="hCancel" aria-label="Cancel">\u2715</button></div>' +
       '<div class="ctr"><div class="lbl" style="color:#fff">' + lab + '</div><div class="big" id="ht">' + mmss(Math.max(0, c.d - el)) + '</div>' +
       '<div style="font-size:28px;font-weight:700;margin-top:10px">' + (c.k === 'w' ? '' : 'Up next: ') + esc(x.n) + '</div>' + (x.w ? '<div style="font-size:20px">' + x.w + ' kg</div>' : '') + '</div>';
     if (c.k === 'w' && nx) o += '<div class="gcard row" style="margin-top:22px;padding:14px 16px"><span class="lbl">Then</span><b style="flex:1;margin-left:14px">' + (nx.k === 'w' ? '' : (nx.k === 'R' ? 'round rest, ' : 'rest, ')) + esc(h.plan.ex[nx.i].n) + '</b></div>';
