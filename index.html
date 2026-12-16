@@ -712,9 +712,12 @@ body.gym details summary{color:var(--bl);font-size:14px;padding:6px 0}
     return '<div class="hd"><div><b>Training summary</b><span>' + esc(s.name) + ' \u00b7 ' + fmtDate(s.start) + '</span></div><button data-a="closeSum">Close</button></div>' +
       '<div class="seg"><button class="' + (mode === 'overview' ? 'on' : '') + '" data-a="sumOverview">Overview</button><button class="' + (mode === 'trends' ? 'on' : '') + '" data-a="sumTrends">Trends</button></div>';
   }
+  function feelRow(s) {
+    return FEEL[s.feel] ? '<div class="row" style="justify-content:flex-start;padding-bottom:12px;margin-bottom:14px;border-bottom:1px solid var(--line)">' + feelIco(s.feel, 24, true) + '<b style="margin-left:10px">Felt ' + FEEL[s.feel][0].toLowerCase() + '</b><span class="mute" style="font-size:13px;margin-left:8px">' + esc(FEEL[s.feel][1]) + '</span></div>' : '';
+  }
   function sumTrendsHtml(s) {
     var a = analyze(s), wA = avg(a.pcts), vA = avg(a.pctsV), pos, neg, h;
-    h = sumHead(s, 'trends') + '<div class="card"><div>' + esc(cheer(a)) + '</div><div class="stats" style="margin-top:14px;padding-top:14px;border-top:1px solid var(--line)">' +
+    h = sumHead(s, 'trends') + '<div class="card">' + feelRow(s) + '<div>' + esc(cheer(a)) + '</div><div class="stats" style="margin-top:14px;padding-top:14px;border-top:1px solid var(--line)">' +
       statc('up', a.elig ? a.gainN + ' of ' + a.elig : '\u2013', 'Gains', a.gainN ? 'pos' : '') + statc('trophy', a.prN, 'Records', a.prN ? 'pos' : '') + statc('dumb', fmtPct(wA), 'Weight change', sgn(wA)) +
       statc('flat', a.stallN, 'Stalls', a.stallN ? 'neg' : '') + statc('target', a.missN, 'Missed targets', a.missN ? 'neg' : '') + statc('bars', fmtPct(vA), 'Volume change', sgn(vA)) + '</div>' +
       '<div class="mute" style="margin-top:12px;font-size:12px">Gains, stalls and changes compare now with two trainings ago (3 trainings in total). A stall means your total volume did not change.' +
@@ -729,8 +732,8 @@ body.gym details summary{color:var(--bl);font-size:14px;padding:6px 0}
   function sumOverviewHtml(s) {
     var a = analyze(s), i, sets = 0, mins = s.end ? Math.round((s.end - s.start) / 60000) : 0, w = s.warmups || [], h, r;
     for (i = 0; i < a.ex.length; i++) sets += a.ex[i].run.sets.length;
-    h = sumHead(s, 'overview') + '<div class="card"><div class="stats c2">' + statc('dumb', a.ex.length, 'Exercises') + statc('layers', sets, 'Sets') + statc('bars', volOf(a) + ' kg', 'Volume') + statc('clock', mins > 0 ? mins + ' min' : '\u2013', 'Duration') + '</div></div>' +
-      sesMusHtml(s) + '<h2>What you did</h2>' + (FEEL[s.feel] ? tile('up', 'Felt ' + FEEL[s.feel][0].toLowerCase(), esc(FEEL[s.feel][1]), '', true) : '');
+    h = sumHead(s, 'overview') + '<div class="card">' + feelRow(s) + '<div class="stats c2">' + statc('dumb', a.ex.length, 'Exercises') + statc('layers', sets, 'Sets') + statc('bars', volOf(a) + ' kg', 'Volume') + statc('clock', mins > 0 ? mins + ' min' : '\u2013', 'Duration') + '</div></div>' +
+      sesMusHtml(s) + '<h2>What you did</h2>';
     for (i = 0; i < w.length; i++) h += tile('flame', 'Warm-up', esc(warmLine(w[i])), '', true);
     for (i = 0; i < a.ex.length; i++) { r = a.ex[i].run; h += tile('check', a.ex[i].name, r.sets.length + (r.sets.length === 1 ? ' set' : ' sets') + ' \u00b7 ' + esc(setsText(r.sets)), '', true); }
     return h + '<button class="full" data-a="closeSum">Close</button>';
@@ -918,9 +921,9 @@ body.gym details summary{color:var(--bl);font-size:14px;padding:6px 0}
   function fmtVol(v) { return v >= 1000 ? (Math.round(v / 100) / 10) + ' t' : v + ' kg'; }
   function badge(d, unit, fmt) { return d === 0 ? '<em>= same</em>' : '<em class="up">' + (d > 0 ? '▲ ' : '▼ ') + (fmt ? fmt(Math.abs(d)) : Math.abs(d) + (unit || '')) + '</em>'; }
   var FEEL = { 3: ['Strong', 'Weights felt light, could do more'], 2: ['Normal', 'About as usual'], 1: ['Weak', 'Tired, everything felt heavy'] };
-  function feelIco(n, sz) {
+  function feelIco(n, sz, light) {
     var b = '', q = [[3, 14, 5], [10, 9, 10], [17, 4, 15]], i;
-    for (i = 0; i < 3; i++) b += '<rect x="' + q[i][0] + '" y="' + q[i][1] + '" width="5" height="' + q[i][2] + '" rx="1.5" fill="' + (i < n ? '#E9A6C4' : 'rgba(255,255,255,.22)') + '"/>';
+    for (i = 0; i < 3; i++) b += '<rect x="' + q[i][0] + '" y="' + q[i][1] + '" width="5" height="' + q[i][2] + '" rx="1.5" fill="' + (i < n ? (light ? '#D5367B' : '#E9A6C4') : (light ? '#EADCE6' : 'rgba(255,255,255,.22)')) + '"/>';
     return '<svg viewBox="0 0 25 20" style="flex:none;width:' + sz + 'px;height:' + (sz * 0.8) + 'px">' + b + '</svg>';
   }
   function feelView(s) {
