@@ -625,14 +625,14 @@ body.gym details summary{color:var(--bl);font-size:14px;padding:6px 0}
       wd = better(c.m.best, f.m.best, lower) ? 1 : (better(f.m.best, c.m.best, lower) ? -1 : 0);
       if (wd > 0) out.gw.push(name + ': ' + nf(f.m.best) + ' \u2192 ' + nf(c.m.best) + ' kg ' + dtxt(f.m.best, c.m.best));
       else if (wd < 0) out.lw.push(name + ': ' + nf(f.m.best) + ' \u2192 ' + nf(c.m.best) + ' kg ' + dtxt(f.m.best, c.m.best));
-      else out.sw.push(name + ': ' + nf(c.m.best) + ' kg for 3 trainings');
+      else if (vc.dir === 0) out.sw.push(name + ': ' + nf(c.m.best) + ' kg for 3 trainings');
       if (vc.dir > 0) out.gv.push(name + ': ' + vc.a + ' \u2192 ' + vc.b + vc.unit + pctTxt(vc.pct));
       else if (vc.dir < 0) out.lv.push(name + ': ' + vc.a + ' \u2192 ' + vc.b + vc.unit + pctTxt(vc.pct));
       else out.sv.push(name + ': ' + vc.b + vc.unit + ' (unchanged)');
       if (wd > 0 || vc.dir > 0) out.gainN++;
-      if (wd === 0 || vc.dir === 0) out.stallN++;
+      if (vc.dir === 0) out.stallN++; // stall = total volume unchanged, weight alone doesn't count
       if (wd < 0 || vc.dir < 0) { out.lossN++; out.lossNames.push(name); }
-      if (wd === 0 && vc.dir === 0) out.stNames.push(name);
+      if (vc.dir === 0) out.stNames.push(name);
     } else out.need++;
     // personal records
     if (prev) {
@@ -709,7 +709,7 @@ body.gym details summary{color:var(--bl);font-size:14px;padding:6px 0}
     h = sumHead(s, 'trends') + '<div class="card"><div>' + esc(cheer(a)) + '</div><div class="stats" style="margin-top:14px;padding-top:14px;border-top:1px solid var(--line)">' +
       statc('up', a.elig ? a.gainN + ' of ' + a.elig : '\u2013', 'Gains', a.gainN ? 'pos' : '') + statc('trophy', a.prN, 'Records', a.prN ? 'pos' : '') + statc('dumb', fmtPct(wA), 'Weight change', sgn(wA)) +
       statc('flat', a.stallN, 'Stalls', a.stallN ? 'neg' : '') + statc('target', a.missN, 'Missed targets', a.missN ? 'neg' : '') + statc('bars', fmtPct(vA), 'Volume change', sgn(vA)) + '</div>' +
-      '<div class="mute" style="margin-top:12px;font-size:12px">Gains, stalls and changes compare now with two trainings ago (3 trainings in total).' +
+      '<div class="mute" style="margin-top:12px;font-size:12px">Gains, stalls and changes compare now with two trainings ago (3 trainings in total). A stall means your total volume did not change.' +
       (a.need ? ' ' + a.need + (a.need === 1 ? ' exercise needs' : ' exercises need') + ' 3 trainings with a recorded weight first.' : '') + '</div></div>';
     pos = catTile('up', 'Gains', true, [{ label: 'Weight', lines: a.gw }, { label: 'Volume', lines: a.gv }]) +
       catTile('trophy', 'Records', true, [{ label: 'Heaviest weight', lines: a.prw }, { label: 'Estimated 1RM', lines: a.pre }, { label: 'Most reps at a weight', lines: a.prr }]);
